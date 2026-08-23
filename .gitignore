@@ -1,0 +1,28 @@
+# dependencies
+/node_modules
+
+# Next.js
+/.next
+/out
+
+# production
+/build
+
+# test output
+/coverage
+/playwright-report
+/test-results
+
+# local environment and platform state
+.env*.local
+.vercel
+.supabase
+.pnpm-store
+
+# logs and operating system files
+*.log
+.DS_Store
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts

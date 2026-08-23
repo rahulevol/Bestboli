@@ -1,0 +1,28 @@
+import type { Metadata, Viewport } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
+import { Footer } from "@/components/footer";
+import { Header } from "@/components/header";
+import { PresenceHeartbeat } from "@/components/presence-heartbeat";
+import { appUrl, brand } from "@/config/brand";
+import "./globals.css";
+
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
+const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
+
+export const metadata: Metadata = {
+  metadataBase: appUrl(),
+  title: { default: `${brand.name} — Verified spend decides the rank`, template: `%s · ${brand.name}` },
+  description: brand.description,
+  applicationName: brand.name,
+  alternates: { canonical: "/" },
+  openGraph: { type: "website", siteName: brand.name, title: `${brand.name} — Verified spend decides the rank`, description: brand.description, url: "/" },
+  twitter: { card: "summary_large_image", title: brand.name, description: brand.description },
+};
+
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: brand.background, colorScheme: "light" };
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return <html lang="en" className={`${geist.variable} ${geistMono.variable}`} data-scroll-behavior="smooth"><body><a className="skip-link" href="#main">Skip to content</a><Header /><main id="main">{children}</main><Footer /><PresenceHeartbeat />{process.env.NODE_ENV === "production" && <><Analytics /><SpeedInsights /></>}</body></html>;
+}
