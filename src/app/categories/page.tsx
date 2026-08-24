@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getCategories, getSubcategories } from "@/lib/data/public-repository";
 
 export const metadata: Metadata = { title: "Sponsored marketplace categories", description: "Browse India-first product, brand, software and service categories ranked by verified promotional spend.", alternates: { canonical: "/categories" } };
+export const dynamic = "force-dynamic";
 
 export default async function CategoriesPage() {
   const [categories, subcategories] = await Promise.all([getCategories(), getSubcategories()]);
