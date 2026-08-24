@@ -472,6 +472,10 @@ button.secondary-button { cursor:pointer; }
 .razorpay-bid-checkout__upi>span { flex:none; display:grid; place-items:center; min-width:54px; min-height:36px; border-radius:8px; background:#e8ebff; color:var(--accent-dark); font:800 12px var(--mono); }
 .razorpay-bid-checkout__upi>div { display:grid; gap:3px; }
 .razorpay-bid-checkout__upi small { color:var(--muted); line-height:1.45; }
+.razorpay-bid-checkout__upi small code { overflow-wrap:anywhere; font:700 12px var(--mono); }
+.razorpay-bid-checkout__upi--test { border:1px solid #c9b55e; border-radius:9px; background:#fff7cd; padding:12px; }
+.razorpay-bid-checkout__upi--test>span { background:#65520a; color:#fff7cd; }
+.razorpay-bid-checkout__upi--test small { color:#65520a; }
 .razorpay-bid-checkout>button { width:100%; min-height:52px; }
 .razorpay-bid-checkout__message { margin:0; color:var(--muted); font-size:12px; line-height:1.55; }
 .razorpay-bid-checkout__message--captured { color:var(--success); }

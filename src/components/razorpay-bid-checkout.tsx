@@ -78,6 +78,14 @@ export interface RazorpayPaymentStatus {
 
 type CheckoutPhase = "loading" | "ready" | "opening" | "confirming" | "captured" | "cancelled" | "failed" | "delayed" | "error";
 
+export interface RazorpayCheckoutGuidance {
+  label: "UPI" | "TEST";
+  title: string;
+  description: string;
+  successUpiId: string | null;
+  failureUpiId: string | null;
+}
+
 export interface RazorpayBidCheckoutProps {
   checkout: RazorpayCheckoutDetails;
   autoOpen?: boolean;
@@ -85,6 +93,56 @@ export interface RazorpayBidCheckoutProps {
   buttonClassName?: string;
   className?: string;
   onCaptured?: (status: RazorpayPaymentStatus) => void;
+}
+
+export function getRazorpayCheckoutGuidance(
+  checkout: Pick<RazorpayCheckoutDetails, "isTest" | "isSimulated">,
+): RazorpayCheckoutGuidance {
+  if (checkout.isSimulated) {
+    return {
+      label: "TEST",
+      title: "Simulated test payment",
+      description: "This development-only flow does not open Razorpay, a UPI app, or move real money.",
+      successUpiId: null,
+      failureUpiId: null,
+    };
+  }
+  if (checkout.isTest) {
+    return {
+      label: "TEST",
+      title: "Razorpay Test Mode — no live UPI payee",
+      description: "No real money moves in this sandbox. Do not approve a real UPI app or scan a test QR. If Checkout offers a UPI ID field, use the Razorpay test IDs below.",
+      successUpiId: "success@razorpay",
+      failureUpiId: "failure@razorpay",
+    };
+  }
+  return {
+    label: "UPI",
+    title: "UPI is shown first",
+    description: "Choose an enabled UPI app or QR inside Razorpay Checkout. Cards, netbanking and other enabled methods remain available.",
+    successUpiId: null,
+    failureUpiId: null,
+  };
+}
+
+export function getRazorpayDisplayConfig(isTest: boolean): JsonRecord {
+  if (isTest) {
+    return {
+      blocks: {
+        upi: {
+          name: "Test with a UPI ID",
+          instruments: [{ method: "upi" }],
+        },
+      },
+      sequence: ["block.upi"],
+      preferences: { show_default_blocks: true },
+    };
+  }
+  return {
+    sequence: ["upi"],
+    hide: [{ method: "upi", flows: ["collect"] }],
+    preferences: { show_default_blocks: true },
+  };
 }
 
 function object(value: unknown): JsonRecord {
@@ -170,9 +228,16 @@ export function RazorpayBidCheckout({
   className = "",
   onCaptured,
 }: RazorpayBidCheckoutProps) {
+  const guidance = getRazorpayCheckoutGuidance(checkout);
   const [scriptReady, setScriptReady] = useState(checkout.isSimulated);
   const [phase, setPhase] = useState<CheckoutPhase>(checkout.isSimulated ? "ready" : "loading");
-  const [message, setMessage] = useState(checkout.isSimulated ? "Test checkout is ready." : "Loading secure Razorpay checkout…");
+  const [message, setMessage] = useState(
+    checkout.isSimulated
+      ? "Simulated test checkout is ready."
+      : checkout.isTest
+        ? "Loading Razorpay Test Checkout…"
+        : "Loading secure Razorpay checkout…",
+  );
   const [confirmedStatus, setConfirmedStatus] = useState<RazorpayPaymentStatus | null>(null);
   const autoOpenedRef = useRef(false);
   const checkoutSucceededRef = useRef(false);
@@ -294,7 +359,9 @@ export function RazorpayBidCheckout({
     }
 
     setPhase("opening");
-    setMessage("Secure checkout is open. UPI is shown first, with other Razorpay methods available.");
+    setMessage(checkout.isTest
+      ? "Razorpay Test Checkout is open. Use only Razorpay's sandbox prompts; no real UPI payee or money transfer is involved."
+      : "Secure checkout is open. UPI Intent or QR is shown first, with other Razorpay methods available.");
     const razorpay = new window.Razorpay({
       key: checkout.keyId,
       order_id: checkout.orderId,
@@ -313,16 +380,7 @@ export function RazorpayBidCheckout({
         },
       },
       config: {
-        display: {
-          blocks: {
-            upi: {
-              name: "Pay with UPI",
-              instruments: [{ method: "upi" }],
-            },
-          },
-          sequence: ["block.upi"],
-          preferences: { show_default_blocks: true },
-        },
+        display: getRazorpayDisplayConfig(checkout.isTest),
       },
       theme: { color: brand.accent },
     });
@@ -372,7 +430,11 @@ export function RazorpayBidCheckout({
           onReady={() => {
             setScriptReady(true);
             setPhase((current) => current === "loading" || current === "error" ? "ready" : current);
-            setMessage((current) => current.startsWith("Loading secure") ? "Secure checkout is ready." : current);
+            setMessage((current) => current.startsWith("Loading ")
+              ? checkout.isTest
+                ? "Razorpay Test Checkout is ready. No real payment will be made."
+                : "Secure checkout is ready."
+              : current);
           }}
           onError={() => {
             setPhase("error");
@@ -381,11 +443,16 @@ export function RazorpayBidCheckout({
         />
       ) : null}
 
-      <div className="razorpay-bid-checkout__upi">
-        <span aria-hidden="true">UPI</span>
+      <div className={`razorpay-bid-checkout__upi${checkout.isTest ? " razorpay-bid-checkout__upi--test" : ""}`}>
+        <span aria-hidden="true">{guidance.label}</span>
         <div>
-          <strong>UPI is shown first</strong>
-          <small>Pay in Razorpay with any supported UPI app. Cards, netbanking and other enabled methods remain available.</small>
+          <strong>{guidance.title}</strong>
+          <small>
+            {guidance.description}
+            {guidance.successUpiId ? (
+              <> Success: <code>{guidance.successUpiId}</code>. Failure: <code>{guidance.failureUpiId}</code>.</>
+            ) : null}
+          </small>
         </div>
       </div>
 

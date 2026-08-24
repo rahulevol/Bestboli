@@ -100,6 +100,7 @@ export interface PendingBidPaymentView {
   moderationStatus: Listing["moderationStatus"];
   statusUrl: string;
   isTest: boolean;
+  isSimulated: boolean;
   internalReference: string;
 }
 
@@ -448,10 +449,12 @@ function mapPendingBidPayment(row: Record<string, unknown>, listing: Listing): P
   if (!row.id) return null;
   const provider = String(row.provider || "");
   const internalReference = String(row.internal_reference || "");
+  const isSimulated = provider === "test";
+  const keyId = provider === "razorpay" ? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID?.trim() || "" : "";
   return {
     paymentId: String(row.id),
     orderId: row.provider_order_id ? String(row.provider_order_id) : null,
-    keyId: provider === "razorpay" ? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID?.trim() || "" : "",
+    keyId,
     currency: String(row.currency),
     amount: Number(row.amount),
     status: row.status === "pending" && row.provider_status === "failed" ? "failed" : String(row.status),
@@ -463,7 +466,8 @@ function mapPendingBidPayment(row: Record<string, unknown>, listing: Listing): P
     requiresRefund: false,
     moderationStatus: listing.moderationStatus,
     statusUrl: `/bid/${encodeURIComponent(internalReference)}`,
-    isTest: provider === "test",
+    isTest: isSimulated || keyId.startsWith("rzp_test_"),
+    isSimulated,
     internalReference,
   };
 }

@@ -113,7 +113,11 @@ export default async function PaymentPage({ params }: Props) {
         <p>
           {captured
             ? <>Razorpay has confirmed the sponsored-placement payment for <strong>{listingName}</strong>.</>
-            : <>Complete the sponsored-placement payment for <strong>{listingName}</strong>. UPI is shown first in Razorpay Checkout.</>}
+            : checkout?.isTest && !checkout.isSimulated
+              ? <>Test the sponsored-placement checkout for <strong>{listingName}</strong>. This is Razorpay Test Mode: no real UPI payee or money transfer exists.</>
+              : checkout?.isSimulated
+                ? <>Test the sponsored-placement flow for <strong>{listingName}</strong>. This local simulation does not open Razorpay or move real money.</>
+                : <>Complete the sponsored-placement payment for <strong>{listingName}</strong>. UPI Intent or QR is shown first in Razorpay Checkout.</>}
         </p>
       </header>
 
