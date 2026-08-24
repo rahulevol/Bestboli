@@ -375,7 +375,7 @@ export async function getPendingBidById(id: string, exposePrivate = false): Prom
   await expireStalePendingBids(id);
   const { data, error } = await getServiceClient()
     .from("pending_bids")
-    .select("*, listings(*, categories(*), subcategories(*), brands(*), products(*)), payments(id,provider,provider_order_id,currency,amount,status,provider_status,internal_reference,captured_at,raw_metadata)")
+    .select("*, listings(*, categories(*), subcategories(*), brands(*), products(*)), payments:payments!payments_pending_bid_id_fkey(id,provider,provider_order_id,currency,amount,status,provider_status,internal_reference,captured_at,raw_metadata)")
     .eq("id", id)
     .maybeSingle();
   if (error) throw new Error(`Payment intent lookup failed: ${error.message}`);
