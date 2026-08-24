@@ -3,13 +3,16 @@ export const brand = {
   shortName: "BB",
   domain: process.env.NEXT_PUBLIC_APP_DOMAIN || "bestboli.com",
   description:
-    "A transparent paid-attention leaderboard where verified spending decides every position.",
+    "India's sponsored discovery marketplace, where verified promotional spend decides every position.",
   accent: "#304ffe",
   accentDark: "#1836d8",
   background: "#f5f1e8",
   currency: process.env.BID_CURRENCY || "INR",
   locale: process.env.BID_LOCALE || "en-IN",
   socialHandle: "@bestboli",
+  healthDisclaimer:
+    process.env.HEALTH_PRODUCT_DISCLAIMER ||
+    "Product information is provided by the seller or brand. Verify ingredients, claims and suitability before purchasing.",
 } as const;
 
 export const appUrl = () => {

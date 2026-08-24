@@ -2,16 +2,30 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { categories } from "@/config/categories";
 import { createCheckout } from "@/lib/checkout";
 import { getListingByCanonicalKey } from "@/lib/data/public-repository";
+import { addLocalListing, fixtureMarketplaceListings } from "@/lib/data/fixtures";
+import { createMarketplaceBoost, resetLocalMarketplaceState } from "@/lib/marketplace/submissions";
+import { createOrReusePaymentOrderForPendingBid } from "@/lib/payments/service";
 import { createListingForCheckout, createPendingPayment, fulfillPayment, resetLocalPaymentState } from "@/lib/payments/store";
 
 describe("payment settlement integration", () => {
-  beforeEach(() => { process.env.PAYMENT_PROVIDER = "test"; delete process.env.SUPABASE_URL; delete process.env.SUPABASE_SERVICE_ROLE_KEY; resetLocalPaymentState(); });
+  beforeEach(() => { process.env.PAYMENT_PROVIDER = "test"; process.env.REQUIRE_LISTING_APPROVAL = "false"; delete process.env.SUPABASE_URL; delete process.env.SUPABASE_SERVICE_ROLE_KEY; resetLocalPaymentState(); resetLocalMarketplaceState(); });
+
+  it("creates and reuses an active marketplace order from authoritative pending-bid state", async () => {
+    const source = fixtureMarketplaceListings[1];
+    const listing = addLocalListing({ ...source, id: "payment-helper-listing", canonicalKey: "product:payment-helper-listing", slug: "payment-helper-listing", allTimeTotal: 700_000, moderationStatus: "approved", status: "active" });
+    const boost = await createMarketplaceBoost({ listingSlug: listing.slug, bidTargetInr: "10100", email: "payer@example.com" });
+    const first = await createOrReusePaymentOrderForPendingBid({ pendingBidId: boost.pendingBid.id, estimatedRank: boost.estimatedRank });
+    const replay = await createOrReusePaymentOrderForPendingBid({ pendingBidId: boost.pendingBid.id });
+
+    expect(first).toMatchObject({ amount: 310_000, currency: "INR", isTest: true, isSimulated: true, statusUrl: `/bid/${boost.pendingBid.paymentReference}` });
+    expect(replay).toEqual(first);
+  });
 
   it("creates a listing and server-calculated checkout", async () => {
-    const checkout = await createCheckout({ destination: "@SettlementProof", categorySlug: "developer-tools", targetTotal: "25" });
-    expect(checkout.payableAmount).toBe(2_500);
+    const checkout = await createCheckout({ destination: "@SettlementProof", categorySlug: "developer-tools", targetTotal: "500", email: "payer@example.com" });
+    expect(checkout.payableAmount).toBe(50_000);
     expect(checkout.currency).toBe("INR");
-    expect(checkout.isTest).toBe(true);
+    expect(checkout).toMatchObject({ isTest: true, isSimulated: true });
     expect(await getListingByCanonicalKey("x:@settlementproof")).not.toBeNull();
   });
 
@@ -43,8 +57,8 @@ describe("payment settlement integration", () => {
   });
 
   it("does not accept a client-supplied payable amount", async () => {
-    const payload = { destination: "@tamperproof", categorySlug: "developer-tools", targetTotal: "5", payableAmount: 1 };
+    const payload = { destination: "@tamperproof", categorySlug: "developer-tools", targetTotal: "500", payableAmount: 1, email: "payer@example.com" };
     const checkout = await createCheckout(payload);
-    expect(checkout.payableAmount).toBe(500);
+    expect(checkout.payableAmount).toBe(50_000);
   });
 });

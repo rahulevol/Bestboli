@@ -1,33 +1,116 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BidModule } from "@/components/bid-module";
+import { MarketplaceViewTracker } from "@/components/marketplace-view-tracker";
+import { MobileProductActions } from "@/components/mobile-product-actions";
+import { ProductGallery } from "@/components/product-gallery";
 import { ShareButton } from "@/components/share-button";
+import { SponsoredDisclosure } from "@/components/sponsored-disclosure";
+import { VerifiedBadge } from "@/components/verified-badge";
 import { appUrl, brand } from "@/config/brand";
-import { getLeaderboard, getListingBySlug, getListingStats } from "@/lib/data/public-repository";
+import { getListingBySlug, getListingStats } from "@/lib/data/public-repository";
 import { formatMoney } from "@/lib/money";
 
 type Props = { params: Promise<{ slug: string }> };
 
+function publicDestinationLinks(listing: NonNullable<Awaited<ReturnType<typeof getListingBySlug>>>) {
+  const product = listing.product;
+  const candidates: Array<[string, string | null | undefined]> = [
+    ["Product website", product?.productUrl], ["Seller", product?.sellerUrl], ["Amazon", product?.amazonUrl],
+    ["Flipkart", product?.flipkartUrl], ["Instagram", product?.instagramUrl], ["Brand website", product?.websiteUrl],
+  ];
+  const seen = new Set<string>();
+  return candidates.flatMap(([label, value]) => {
+    if (!value || seen.has(value)) return [];
+    try {
+      const url = new URL(value);
+      if (!['http:', 'https:'].includes(url.protocol)) return [];
+      seen.add(value);
+      return [{ label, href: url.toString() }];
+    } catch { return []; }
+  });
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const listing = await getListingBySlug(slug);
-  if (!listing) return { title: "Listing not found" };
-  const title = `${listing.displayName} — ${formatMoney(listing.allTimeTotal)} verified`;
-  const description = listing.description || `${listing.displayName} on the ${brand.name} paid-attention leaderboard.`;
+  if (!listing || !listing.category.active || (listing.subcategory && !listing.subcategory.active) || listing.status !== "active" || listing.moderationStatus !== "approved" || (!listing.legacyMigrated && listing.allTimeTotal <= 0)) return { title: "Listing not found" };
+  const title = `${listing.displayName} — ${formatMoney(listing.allTimeTotal)} sponsored`;
+  const description = listing.description || `${listing.displayName} on the ${brand.name} sponsored discovery marketplace.`;
   const url = new URL(`/product/${listing.slug}`, appUrl());
-  return { title, description, alternates: { canonical: url }, openGraph: { title, description, url, images: listing.faviconUrl ? [listing.faviconUrl] : [] }, twitter: { title, description, images: listing.faviconUrl ? [listing.faviconUrl] : [] } };
+  const image = listing.primaryImageUrl || listing.product?.productImageUrl || listing.brand?.logoUrl || listing.faviconUrl;
+  return {
+    title, description, alternates: { canonical: url },
+    openGraph: { title, description, url, type: "website", images: image ? [image] : [] },
+    twitter: { title, description, images: image ? [image] : [] },
+  };
 }
 
 export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
   const listing = await getListingBySlug(slug);
-  if (!listing) notFound();
-  const [stats, board] = await Promise.all([getListingStats(listing), getLeaderboard("all-time", 1)]);
-  return <div className="shell interior-page product-page">
-    <div className="product-hero"><div><span className="eyebrow">Sponsored public listing</span><h1>{listing.displayName}</h1><p>{listing.description || listing.domain}</p><div className="product-tags"><Link href={`/category/${listing.category.slug}`}>{listing.category.name}</Link><span>{listing.clickCount.toLocaleString("en-IN")} outbound visits</span></div></div><div className="product-total"><span>Verified total</span><strong>{formatMoney(listing.allTimeTotal)}</strong><small>Last bid {listing.lastBidAt ? new Date(listing.lastBidAt).toLocaleDateString("en-IN") : "not yet"}</small></div></div>
-    <div className="stat-grid"><div><span>Overall rank</span><strong>#{stats.overallRank || "—"}</strong><small>of {stats.totalEntries}</small></div><div><span>Category rank</span><strong>#{stats.categoryRank || "—"}</strong><small>of {stats.totalInCategory}</small></div><div><span>Paid today</span><strong>{formatMoney(listing.todayTotal)}</strong><small>since 00:00 UTC</small></div></div>
-    <div className="product-actions"><a className="primary-link" href={`/go/${listing.slug}`} rel="sponsored nofollow noopener">Visit product ↗</a><a className="secondary-button" href="#bid">Outbid this listing</a><ShareButton title={`${listing.displayName} on ${brand.name}`} /></div>
-    <BidModule leaderTotal={board.entries[0]?.allTimeTotal || 0} initialCategory={listing.category.slug} />
-  </div>;
+  if (!listing || !listing.category.active || (listing.subcategory && !listing.subcategory.active) || listing.status !== "active" || listing.moderationStatus !== "approved" || (!listing.legacyMigrated && listing.allTimeTotal <= 0)) notFound();
+  const stats = await getListingStats(listing);
+  const product = listing.product;
+  const isProduct = listing.listingType === "product";
+  const displayBrand = listing.brand?.name || product?.brandName;
+  const primaryImage = listing.primaryImageUrl || product?.productImageUrl || listing.brand?.logoUrl || listing.faviconUrl;
+  const destinationLinks = publicDestinationLinks(listing);
+  const healthCategory = ["health-nutrition", "health-fitness-wellness", "skincare-beauty"].includes(listing.category.slug);
+  const canonicalUrl = new URL(`/product/${listing.slug}`, appUrl()).toString();
+  const jsonLd = isProduct ? {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: listing.displayName,
+    description: listing.description || product?.longDescription || undefined,
+    image: [primaryImage, ...(product?.additionalImages || [])].filter(Boolean),
+    brand: displayBrand ? { "@type": "Brand", name: displayBrand } : undefined,
+    category: listing.subcategory?.name || listing.category.name,
+    url: canonicalUrl,
+    offers: product?.price !== null && product?.price !== undefined && product.productUrl ? {
+      "@type": "Offer", priceCurrency: "INR", price: (product.discountedPrice ?? product.price) / 100,
+      url: product.productUrl, availability: product.availabilityStatus ? `https://schema.org/${product.availabilityStatus}` : undefined,
+    } : undefined,
+  } : null;
+
+  return (
+    <div className="shell interior-page product-detail-page">
+      <MarketplaceViewTracker eventType="product_view" listingId={listing.id} categoryId={listing.categoryId} subcategoryId={listing.subcategoryId || undefined} />
+      {jsonLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} /> : null}
+      <nav className="breadcrumb" aria-label="Breadcrumb"><Link href="/discover">Discover</Link><span aria-hidden="true">/</span><Link href={`/category/${listing.category.slug}`}>{listing.category.name}</Link>{listing.subcategory ? <><span aria-hidden="true">/</span><Link href={`/category/${listing.category.slug}/${listing.subcategory.slug}`}>{listing.subcategory.name}</Link></> : null}</nav>
+
+      <section className="product-detail-hero">
+        <ProductGallery productName={listing.displayName} primaryImageUrl={primaryImage} additionalImages={product?.additionalImages} preloadPrimaryImage />
+        <div className="product-detail-summary">
+          <span className="eyebrow">{listing.listingType} · sponsored discovery</span>
+          <div className="product-detail-title"><h1>{listing.displayName}</h1><VerifiedBadge verified={listing.verified} /></div>
+          {displayBrand ? listing.brand?.slug ? <Link className="product-detail-brand" href={`/brand/${listing.brand.slug}`}>by {displayBrand}</Link> : <p className="product-detail-brand">by {displayBrand}</p> : null}
+          <p className="product-detail-description">{listing.description || "The promoter has not added a short description."}</p>
+          {product?.price !== null && product?.price !== undefined ? <div className="product-price"><span>Listed product price</span><strong>{formatMoney(product.discountedPrice ?? product.price)}</strong>{product.discountedPrice !== null && product.discountedPrice !== undefined ? <del>{formatMoney(product.price)}</del> : null}<small>Price is supplied by the promoter. Purchase happens on the external destination.</small></div> : null}
+          <div className="product-detail-actions"><a className="primary-link" href={`/go/${listing.slug}`} rel="sponsored nofollow noopener noreferrer">Visit {isProduct ? "product" : "listing"} ↗</a><Link className="secondary-button" href={`/submit?listing=${encodeURIComponent(listing.slug)}`}>Outbid</Link><ShareButton title={`${listing.displayName} on ${brand.name}`} url={`/product/${listing.slug}`} /></div>
+          <SponsoredDisclosure message="This position reflects verified promotional spend. It is not a quality, safety or editorial endorsement." />
+        </div>
+      </section>
+
+      <section className="sponsored-rank-panel" aria-labelledby="sponsored-rank-title">
+        <div className="sponsored-rank-panel__heading"><span className="eyebrow">Transparent paid placement</span><h2 id="sponsored-rank-title">Sponsored ranking</h2></div>
+        <div className="sponsored-rank-grid">
+          <div><span>Overall rank</span><strong>{stats.overallRank ? `#${stats.overallRank}` : "—"}</strong><small>of {stats.totalEntries.toLocaleString("en-IN")}</small></div>
+          <div><span>Category rank</span><strong>{stats.categoryRank ? `#${stats.categoryRank}` : "—"}</strong><small>of {stats.totalInCategory.toLocaleString("en-IN")}</small></div>
+          <div><span>Subcategory rank</span><strong>{stats.subcategoryRank ? `#${stats.subcategoryRank}` : "—"}</strong><small>{listing.subcategory ? `of ${stats.totalInSubcategory.toLocaleString("en-IN")}` : "Not categorised"}</small></div>
+          <div><span>Total sponsored</span><strong>{formatMoney(listing.allTimeTotal)}</strong><small>Verified captures only</small></div>
+          <div><span>Top today</span><strong>{formatMoney(listing.todayTotal)}</strong><small>India business day</small></div>
+          <div><span>Outbound visits</span><strong>{listing.clickCount.toLocaleString("en-IN")}</strong><small>{listing.lastBidAt ? `Last bid ${new Date(listing.lastBidAt).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}` : "No captured bid yet"}</small></div>
+        </div>
+      </section>
+
+      <div className="product-information-grid">
+        <section aria-labelledby="about-product-title"><span className="eyebrow">Promoter supplied</span><h2 id="about-product-title">About {listing.displayName}</h2><p>{product?.longDescription || listing.description || "No additional product information has been supplied."}</p>{product?.location ? <p><strong>Location:</strong> {product.location}</p> : null}{isProduct ? <p><strong>Ships in India:</strong> {product?.shippingIndia ? "Yes" : "Not specified"}</p> : null}</section>
+        <section aria-labelledby="destination-links-title"><span className="eyebrow">Continue elsewhere</span><h2 id="destination-links-title">Product destinations</h2>{destinationLinks.length ? <div className="destination-link-list">{destinationLinks.map((destination) => <a key={destination.href} href={destination.href} rel="sponsored nofollow noopener noreferrer">{destination.label}<span aria-hidden="true">↗</span></a>)}</div> : <p>The main visit button opens the promoter&apos;s selected destination.</p>}<small>{brand.name} does not process product purchases, inventory, shipping or returns.</small></section>
+      </div>
+
+      {healthCategory ? <aside className="health-disclaimer" aria-label="Health product disclaimer"><strong>Health product information</strong><p>{brand.healthDisclaimer} Sponsored rank is not proof of efficacy or safety.</p></aside> : null}
+      <MobileProductActions productName={listing.displayName} visitHref={`/go/${listing.slug}`} bidHref={`/submit?listing=${encodeURIComponent(listing.slug)}`} visitLabel={isProduct ? "Visit product" : "Visit listing"} />
+    </div>
+  );
 }

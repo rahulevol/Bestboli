@@ -1,11 +1,12 @@
 import { z } from "zod";
 import { apiError, readJson } from "@/lib/api";
+import { isProductionPaymentDeployment } from "@/lib/payments/env";
 import { fulfillPayment, getPaymentById } from "@/lib/payments/store";
 
 const schema = z.object({ paymentId: z.string().min(8).max(80) });
 
 export async function POST(request: Request) {
-  if (process.env.NODE_ENV === "production" || process.env.PAYMENT_PROVIDER !== "test") return new Response(null, { status: 404 });
+  if (isProductionPaymentDeployment() || process.env.PAYMENT_PROVIDER !== "test") return new Response(null, { status: 404 });
   try {
     const { paymentId } = await readJson(request, schema);
     const payment = await getPaymentById(paymentId);

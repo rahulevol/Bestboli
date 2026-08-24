@@ -5,8 +5,12 @@ import { log } from "@/lib/logger";
 import { enforceRateLimit } from "@/lib/rate-limit";
 
 const schema = z.object({
-  destination: z.string().trim().min(1).max(2048), categorySlug: z.string().regex(/^[a-z0-9-]+$/).max(80), targetTotal: z.union([z.string(), z.number()]),
-});
+  destination: z.string().trim().min(1).max(2048),
+  categorySlug: z.string().regex(/^[a-z0-9-]+$/).max(80),
+  targetTotal: z.union([z.string(), z.number()]),
+  email: z.string().trim().email().max(254),
+  phone: z.string().trim().max(30).optional(),
+}).strict();
 
 export async function POST(request: Request) {
   const limited = await enforceRateLimit(request, "checkout");

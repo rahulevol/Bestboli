@@ -2,8 +2,8 @@
 
 ## 1. Supabase
 
-1. Create a Supabase project in the intended organization and region.
-2. Install/authenticate the Supabase CLI, then link this repository:
+1. Create a project in the intended organization and region.
+2. Authenticate, link and apply every migration:
 
    ```bash
    pnpm exec supabase login
@@ -11,44 +11,65 @@
    pnpm exec supabase db push
    ```
 
-3. Do not run `supabase/seed.sql` in production. It contains explicitly fictional local fixtures.
-4. Copy the project API URL to `SUPABASE_URL` and the service-role key to `SUPABASE_SERVICE_ROLE_KEY`. No Supabase key is used in browser code.
-5. Confirm the migration applied, RLS is enabled, and `get_leaderboard`, `fulfill_payment`, `refund_payment`, and click RPCs exist.
+3. Do not apply `supabase/seed.sql` to production; it contains fictional development data.
+4. Configure server-only `SUPABASE_URL` and either `SUPABASE_SECRET_KEY` (preferred) or the legacy `SUPABASE_SERVICE_ROLE_KEY`.
+5. Confirm RLS/grants, payment event/refund constraints, atomic fulfillment functions and the public `product-images` bucket are intact.
 
-## 2. Upstash
+## 2. Razorpay
 
-Create a Redis database close to the Vercel function region. Add its REST URL/token as `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. Generate a separate high-entropy `CRON_SECRET`. Vercel calls `/api/cron/flush-clicks` daily from `vercel.json`; the route requires the bearer secret Vercel sends for cron requests.
-
-## 3. Razorpay
-
-Finish account activation/KYC, generate API keys for the intended mode, enable automatic capture, and create a webhook at:
+Complete merchant KYC, enable automatic capture, and create live API credentials. Configure:
 
 ```text
-https://YOUR_DOMAIN/api/webhooks/razorpay
+PAYMENT_PROVIDER=razorpay
+RAZORPAY_MODE=live
+NEXT_PUBLIC_RAZORPAY_KEY_ID=rzp_live_...
+RAZORPAY_KEY_ID=rzp_live_...
+RAZORPAY_KEY_SECRET=...
+RAZORPAY_WEBHOOK_SECRET=...
 ```
 
-Subscribe to `payment.captured` and `payment.refunded`. Store the independently generated webhook secret as `RAZORPAY_WEBHOOK_SECRET`. Set `PAYMENT_PROVIDER=razorpay`. Keep `BID_CURRENCY=INR` unless the account has approval for the selected international currency.
+The public and server key IDs must match. The API secret and webhook secret must be different server-only values.
 
-## 4. Vercel environment
+Create the webhook at `https://YOUR_DOMAIN/api/webhooks/razorpay` and subscribe to `payment.authorized`, `payment.captured`, `payment.failed`, `order.paid`, `refund.processed`, and `refund.failed`. Do not promote the deployment until a signed live/test event is accepted and an invalid signature is rejected.
 
-Import the GitHub repository into Vercel or deploy it with the Vercel integration. Configure the following for Production (and Preview where useful):
+## 3. Vercel environment
 
-- Required core: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `PUBLIC_APP_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_APP_DOMAIN`
-- Payment: `PAYMENT_PROVIDER`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `WEBHOOK_PAYLOAD_HASH_KEY`, `BID_CURRENCY`, `BID_LOCALE`, `MIN_OPENING_BID`, `TOP_SPOT_INCREMENT`, `MAX_BID`
-- Redis/cron: `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `CRON_SECRET`
+Required:
+
+- Core: `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (or legacy `SUPABASE_SERVICE_ROLE_KEY`), `PUBLIC_APP_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_APP_DOMAIN`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `CRON_SECRET`
+- Razorpay: `PAYMENT_PROVIDER`, `RAZORPAY_MODE`, `NEXT_PUBLIC_RAZORPAY_KEY_ID`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `WEBHOOK_PAYLOAD_HASH_KEY`
+- Ranking: `BID_CURRENCY=INR`, `BID_LOCALE=en-IN`, `MIN_OPENING_BID_INR`, `NEXT_PUBLIC_MIN_OPENING_BID_INR`, `RANK_INCREMENT_INR`, `TOP_SPOT_INCREMENT_INR`, `NEXT_PUBLIC_TOP_SPOT_INCREMENT_INR`, `MAX_BID_INR`
+- Marketplace: `REQUIRE_LISTING_APPROVAL`, `PRODUCT_IMAGE_MAX_MB`, `PRODUCT_IMAGE_MIN_DIMENSION`, `HEALTH_PRODUCT_DISCLAIMER`
 - Admin: `ADMIN_BASIC_USERNAME`, `ADMIN_BASIC_PASSWORD`
-- Public UI equivalents: `NEXT_PUBLIC_BRAND_NAME`, `NEXT_PUBLIC_MIN_OPENING_BID`, `NEXT_PUBLIC_TOP_SPOT_INCREMENT`
-- Optional monitoring: `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_TRACES_SAMPLE_RATE`, `NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE`
 
-Set `DEMO_MODE=false`. Never configure `PAYMENT_PROVIDER=test` in Production.
+`NEXT_PUBLIC_MIN_OPENING_BID_INR` must match `MIN_OPENING_BID_INR`, and `NEXT_PUBLIC_TOP_SPOT_INCREMENT_INR` must match `TOP_SPOT_INCREMENT_INR`. Optional presentation/monitoring variables are `NEXT_PUBLIC_BRAND_NAME`, `SENTRY_DSN`, `SENTRY_TRACES_SAMPLE_RATE`, `NEXT_PUBLIC_SENTRY_DSN`, and `NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE`.
 
-## 5. Domain and release
+Distributed Upstash limits are required for production uploads and sensitive checkout, payment, status, metadata-preview, and admin endpoints. When that dependency is missing, those actions intentionally return `503 Service Unavailable`; they must never be presented as ordinary rate-limit exhaustion. Keep `PRODUCT_IMAGE_MAX_MB` at or below `4` so multipart requests stay below the Vercel Function request limit. `CRON_SECRET` protects click flushing, aged upload cleanup, expired-attempt cleanup and durable deletion-queue draining. Set `DEMO_MODE=false` in every deployed environment.
 
-1. Attach the custom domain in Vercel and update its DNS records.
-2. Set both app URL variables to the final HTTPS origin, update the webhook to that origin, and redeploy.
-3. Run `pnpm verify` before deployment and let GitHub Actions complete on `main`.
-4. Smoke test `/`, `/category/developer-tools`, one real `/product/[slug]`, a preview request, a test/live-mode checkout appropriate to the environment, payment polling, `/admin`, and an authenticated cron request.
-5. Send a correctly signed harmless/unknown webhook and confirm 200/ignored; then run a provider Test Mode captured payment and replay its event to prove one credit.
-6. Inspect Vercel function logs for early 4xx/5xx errors and confirm Sentry receives a controlled test exception if enabled.
+Configure an isolated Preview environment first: Preview Supabase plus all migrations, Upstash, `PAYMENT_PROVIDER=razorpay`, `RAZORPAY_MODE=test`, matching `rzp_test_...` keys, and a Razorpay Test Mode webhook pointing at the public Preview URL. Production must use a separate live Supabase/Upstash configuration and `RAZORPAY_MODE=live` with matching `rzp_live_...` keys. Never place live Razorpay credentials in Preview.
 
-Production payment credentials, KYC, provider activation, DNS ownership, and legal approval are human-controlled launch gates. Do not bypass them.
+Run the environment preflight with variables for the intended Vercel scope loaded into the shell:
+
+```bash
+pnpm deployment:check preview
+pnpm deployment:check production
+```
+
+The check prints variable names and validation failures only; it does not print secret values. A successful Next.js build without a successful environment preflight is not deployment readiness.
+
+The package `prebuild` hook runs the same preflight automatically when Vercel sets `VERCEL_ENV` to `preview` or `production`. Local builds skip it.
+
+Existing installations retain the guarded transition from legacy UTC daily totals to the Asia/Kolkata business date. Fresh installations use the India date immediately.
+
+## 4. Release verification
+
+1. Attach the final domain. Set `PUBLIC_APP_URL` and `NEXT_PUBLIC_APP_URL` to its HTTPS origin, and set `NEXT_PUBLIC_APP_DOMAIN` to the same host without a scheme.
+2. Confirm `vercel env ls` contains every required variable in the intended Preview or Production scope, then run `pnpm deployment:check` for that scope.
+3. Rebuild a disposable local database with `pnpm db:reset`, then run `pnpm exec supabase db lint --local --level warning` and `pnpm verify:full`.
+4. Smoke test `/`, Discover, categories/subcategories, product and brand pages, submission, boost, payment status, `/admin/payments`, and `/admin/categories` on desktop and mobile.
+5. In Razorpay test mode on Preview, create a small order and prove the board is unchanged before capture. Complete Checkout, verify server capture updates the eligible placement exactly once, then replay both callback and webhook without a second credit.
+6. Exercise dismissal, provider failure, delayed callback verification, an unknown signed order event, moderation-pending capture, and an ineligible capture requiring refund.
+7. Request a full refund and prove rank changes only after the verified `refund.processed` webhook; replay it and confirm no second reversal.
+8. Inspect the protected provider ledger and early Vercel/Sentry logs without logging secrets, raw payloads or payer data.
+
+Human launch gates: Razorpay KYC/live capture/webhook ownership, production Supabase/Vercel access, admin credential rotation, DNS, counsel-approved legal pages, prohibited-products policy, and an operator attention/refund runbook.

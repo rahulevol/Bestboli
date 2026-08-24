@@ -10,15 +10,17 @@ export function Header() {
           <span>{brand.name}</span>
         </Link>
         <nav className="desktop-nav" aria-label="Main navigation">
-          <Link href="/">Leaderboard</Link>
+          <Link href="/discover">Discover</Link>
           <Link href="/categories">Categories</Link>
-          <Link href="/about">About</Link>
-          <Link href="/rules">Rules</Link>
+          <Link href="/#leaderboard-title">Top Bids</Link>
+          <Link href="/?period=today#leaderboard-title">Today&apos;s Rankings</Link>
+          <Link href="/submit" className="nav-submit">Submit Product</Link>
+          <Link href="/rules">How It Works</Link>
         </nav>
         <details className="mobile-menu">
           <summary aria-label="Open navigation">Menu</summary>
           <nav aria-label="Mobile navigation">
-            <Link href="/">Leaderboard</Link><Link href="/categories">Categories</Link><Link href="/about">About</Link><Link href="/rules">Rules</Link>
+            <Link href="/discover">Discover</Link><Link href="/categories">Categories</Link><Link href="/#leaderboard-title">Top Bids</Link><Link href="/?period=today#leaderboard-title">Today&apos;s Rankings</Link><Link href="/submit">Submit Product</Link><Link href="/rules">How It Works</Link>
           </nav>
         </details>
       </div>

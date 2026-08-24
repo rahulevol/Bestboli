@@ -1,5 +1,5 @@
 import type { Listing } from "@/types/domain";
-import { minOpeningBidMinor, topSpotIncrementMinor } from "@/lib/money";
+import { minOpeningBidMinor, rankIncrementMinor, topSpotIncrementMinor } from "@/lib/money";
 
 export function compareListings(a: Pick<Listing, "allTimeTotal" | "rankAchievedAt">, b: Pick<Listing, "allTimeTotal" | "rankAchievedAt">): number {
   if (a.allTimeTotal !== b.allTimeTotal) return b.allTimeTotal - a.allTimeTotal;
@@ -8,9 +8,9 @@ export function compareListings(a: Pick<Listing, "allTimeTotal" | "rankAchievedA
 
 export function calculatePayableDelta(currentTotal: number, targetTotal: number, isNewListing: boolean): number {
   if (!Number.isSafeInteger(currentTotal) || !Number.isSafeInteger(targetTotal)) throw new Error("Invalid amount.");
-  const minimumTarget = isNewListing ? minOpeningBidMinor() : currentTotal + 100;
+  const minimumTarget = isNewListing ? minOpeningBidMinor() : currentTotal + rankIncrementMinor();
   if (targetTotal < minimumTarget) {
-    throw new Error(isNewListing ? "Target is below the minimum opening bid." : "A boost must add at least one whole unit.");
+    throw new Error(isNewListing ? "Target is below the minimum opening bid." : "A boost must meet the configured rank increment.");
   }
   const delta = targetTotal - currentTotal;
   if (delta <= 0) throw new Error("Target must be higher than the listing total.");
@@ -24,7 +24,19 @@ export function targetForTopSpot(leaderTotal: number): number {
 
 export function targetToTakeRank(entries: Pick<Listing, "allTimeTotal">[], rank: number): number {
   if (!Number.isSafeInteger(rank) || rank < 1 || rank > entries.length) throw new Error("Rank is unavailable.");
-  return entries[rank - 1].allTimeTotal + (rank === 1 ? topSpotIncrementMinor() : 100);
+  return entries[rank - 1].allTimeTotal + (rank === 1 ? topSpotIncrementMinor() : rankIncrementMinor());
+}
+
+export function targetToEnterRank(entries: Pick<Listing, "allTimeTotal">[], rank: number): number {
+  if (!Number.isSafeInteger(rank) || rank < 1) throw new Error("Rank must be a positive whole number.");
+  if (rank === 1) return targetForTopSpot(entries[0]?.allTimeTotal || 0);
+  if (entries.length < rank) return minOpeningBidMinor();
+  return entries[rank - 1].allTimeTotal + rankIncrementMinor();
+}
+
+export function payableForTarget(currentTotal: number, targetTotal: number): number {
+  if (!Number.isSafeInteger(currentTotal) || currentTotal < 0 || !Number.isSafeInteger(targetTotal) || targetTotal <= 0) throw new Error("Invalid rank target.");
+  return Math.max(0, targetTotal - currentTotal);
 }
 
 export function estimateRank(entries: Pick<Listing, "id" | "allTimeTotal" | "rankAchievedAt">[], listingId: string, targetTotal: number, now = new Date()): number {

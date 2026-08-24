@@ -1,12 +1,12 @@
 # Best Boli
 
-Best Boli is a transparent paid-attention leaderboard for products, websites, and X accounts. Its public rule is deliberately simple: verified cumulative spend decides the rank. New entries pay once to join; existing entries pay only the difference between their stored total and their requested target.
+Best Boli is an India-first sponsored discovery marketplace. Products, brands, websites, apps, and services compete for transparent positions: eligible cumulative promotional spend confirmed through Razorpay decides the main rank. Existing listings pay only the server-calculated difference between their stored total and a new target.
 
-The application is a production-oriented Next.js 16 project with Supabase PostgreSQL, Razorpay Standard Checkout, signed and idempotent webhooks, Upstash-backed rate limits/presence/click buffering, protected moderation tools, Vitest coverage, Playwright journeys, GitHub Actions, and Vercel configuration.
+The application is a production-oriented Next.js 16 project with Supabase PostgreSQL, public product-image storage, Razorpay Checkout and verified webhooks, protected operations tools, Vitest coverage, Playwright journeys, and Vercel configuration.
 
 ## Local development
 
-Requirements: Node.js 22+, pnpm 11.19, and Docker if running Supabase locally.
+Requirements: Node.js 22+, pnpm 11.19, and Docker for local Supabase.
 
 ```bash
 pnpm install
@@ -16,7 +16,7 @@ pnpm db:reset
 PAYMENT_PROVIDER=test DEMO_MODE=true pnpm dev
 ```
 
-The test payment adapter and `/api/test/capture` route work only when `NODE_ENV` is not `production` and `PAYMENT_PROVIDER=test`. Production fails closed without a database and real Razorpay configuration.
+The built-in test provider is development-only and confirms payments through the protected `/api/test/capture` path. Production uses `PAYMENT_PROVIDER=razorpay`, `RAZORPAY_MODE=live`, matching public/server key IDs, a server-only key secret, and an independent webhook secret. Production fails closed without Supabase, distributed rate limits, and valid payment configuration.
 
 ## Commands
 
@@ -24,26 +24,34 @@ The test payment adapter and `/api/test/capture` route work only when `NODE_ENV`
 pnpm lint
 pnpm typecheck
 pnpm test
+pnpm test:db
 pnpm test:e2e
 pnpm build
+pnpm deployment:check preview
+pnpm deployment:check production
 pnpm verify
+pnpm verify:full
 ```
 
-## Ranking
+## Ranking and visibility
 
-All-Time ordering is `all_time_total DESC, rank_achieved_at ASC`. Today uses only captured money after 00:00 UTC while every captured payment also increases All-Time. Money is stored as integer minor units. Checkout never reserves a rank and the server calculates every payable delta.
+- All-time order: `all_time_total DESC, rank_achieved_at ASC`.
+- Today uses eligible captured money for the Asia/Kolkata business date.
+- Money is always stored as integer paise; the browser never chooses the payable amount.
+- A pending order or client checkout callback never reserves a position or changes a public total.
+- A non-legacy listing is public only after verified capture and, when configured, listing moderation approval.
+- Verified identity is separate from paid rank and is never granted automatically by payment.
+- Capture and refund fulfillment are atomic and idempotent; provider-event replay cannot double-credit or double-reverse rank.
 
 ## Project map
 
-- `src/app` — server-rendered pages, APIs, metadata, admin, and redirects
-- `src/components` — the small client interaction surface
-- `src/lib` — ranking, payments, repositories, URL security, metadata, Redis, and analytics
-- `supabase/migrations` — production schema, indexes, RLS, grants, and atomic fulfillment RPCs
-- `supabase/seed.sql` — local-only fictional development fixtures
-- `tests` — unit, integration, and browser journeys
+- `src/app` — marketplace pages, APIs, metadata, protected admin, webhooks, and redirects
+- `src/components` — product cards, submission flows, Razorpay Checkout, and small client interactions
+- `src/lib` — ranking, payments, repositories, storage, URL security, and analytics
+- `supabase/migrations` — schema, taxonomy, RLS, grants, payment ledger, and atomic fulfillment RPCs
+- `supabase/seed.sql` — local-only fictional fixtures
+- `tests` — unit, integration, privacy, payment, database-contract, and browser journeys
 
-See [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY.md](SECURITY.md), [PAYMENTS.md](PAYMENTS.md), and [DEPLOYMENT.md](DEPLOYMENT.md) before operating the service.
+Read [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY.md](SECURITY.md), [PAYMENTS.md](PAYMENTS.md), and [DEPLOYMENT.md](DEPLOYMENT.md) before operating the service.
 
-The legal pages are launch templates, not legal advice. Have qualified counsel review them before accepting real payments.
-
-Concept inspired by the public pay-to-rank experiment outbid.lol; the implementation, design, brand, and copy are original.
+The legal pages are launch templates, not legal advice. Have qualified Indian counsel review them before accepting real payments.

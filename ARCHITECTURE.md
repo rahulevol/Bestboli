@@ -4,47 +4,48 @@
 
 ```text
 Browser -> Next.js pages/API -> domain services -> Supabase service-role client
-                         |-> Razorpay Orders/Payment/Refund APIs
-                         |-> Upstash REST (limits, presence, hot clicks)
-                         |-> public metadata fetcher (DNS/IP pinned)
+                         |-> public Supabase Storage for product images
+                         |-> Razorpay Orders/Payments/Refunds APIs
+                         |-> Upstash REST for limits, presence, and hot clicks
 
-Razorpay signed webhook -> verification -> provider re-fetch -> PostgreSQL RPC
+submission/boost -> locked server delta -> pending payment row -> Razorpay order
+Razorpay Checkout -> signed verification endpoint -> provider re-fetch -> fulfillment RPC
+Razorpay webhook  -> HMAC verification + event ledger -> provider re-fetch -> fulfillment/refund RPC
 ```
 
-The browser can request a target total but cannot submit a price, confirm settlement, or mutate rank. `src/lib/checkout.ts` normalizes the destination, finds or creates one canonical listing, calculates the delta with integer money rules, creates a provider order, and then stores one pending internal payment.
+The browser submits a desired cumulative target. The server locks or reloads the current sponsored total, calculates the payable delta in integer paise, creates the internal attempt, and then creates or reuses exactly one provider order. The public Razorpay key and order ID may reach the browser; API secrets and webhook secrets never do.
 
-## Data model
+A Checkout callback is not settlement truth. The server verifies its signature, correlates the internal payment/order, re-fetches Razorpay state, and invokes the same idempotent fulfillment boundary used by signed webhooks. Polling reads the resulting internal status only.
 
-- `categories` holds configurable public taxonomy.
-- `listings` has one unique `canonical_key`, public metadata, moderation state, cumulative total, and deterministic tie timestamp.
-- `payments` maps one provider order and payment to a listing and immutable amount.
-- `payment_events` makes webhook delivery replay-safe.
-- `listing_daily_totals` aggregates captured money by UTC date.
-- `activity` records verified movements only.
-- `moderation_logs` keeps operator actions auditable.
-- `click_flushes` makes Redis click-delta flushes idempotent.
+## Marketplace model
 
-RLS is enabled on every public-schema table. Anonymous and authenticated roles receive no direct access; all application data access is server-side through the service role. SQL functions pin their search path and have explicit grants.
+- `categories` and `subcategories` form an editable active/inactive taxonomy.
+- `brands` preserves normalized matching and display casing; identity verification is independent of spend.
+- `listings` keeps the shared rank identity for products, brands, websites, apps, services, creators, and migrated rows.
+- `products` stores imagery, price, description, and external seller destinations.
+- `listing_submissions` records seller intent and moderation lifecycle.
+- `pending_bids` records an unpaid marketplace intent and its server-calculated target/delta.
+- `payments` is the internal provider-order ledger and stores pending, captured, failed, attention, expiry, and refund state.
+- `payment_events` is an append-only provider-event ledger. Signed events for unknown orders are retained with `needs_attention` and cannot mutate rank.
+- `payment_refunds` records verified Razorpay refund events and reconciliation state.
+- `listing_daily_totals`, `activity`, and `analytics_events` contain eligible public movement and privacy-safe marketplace events.
 
-## Atomic fulfillment
+RLS is enabled and anonymous/authenticated roles have no direct financial-table or fulfillment-RPC access. The Next.js server uses the service role. Admin pages and APIs are additionally protected by timing-safe HTTP Basic authentication and no-store responses.
 
-`fulfill_payment` owns the settlement transaction. It locks the internal payment, records a unique provider event, serializes total/rank updates, transitions pending to captured once, increments All-Time and Today once, updates the tie timestamp, and creates one activity row. Replays return a duplicate result without credit.
+## Atomic capture and refund
 
-Refund reconciliation follows the same event-id pattern. It preserves the payment record, marks it refunded, deducts without going below zero, adjusts the original UTC daily bucket, and writes a moderation audit event.
+Capture fulfillment locks the payment and listing, verifies provider order/payment identity, amount, currency, status, expiry and marketplace eligibility, then records the provider event and applies the payment at most once. Eligible capture updates all-time and India-day totals, rank time, activity and submission state in one transaction. A capture that is real but no longer eligible remains in the ledger without rank credit and is marked for provider refund.
 
-## Reads and scale
+Refund reconciliation is also event-driven and idempotent. A refund request alone changes no rank. Only a signed, re-fetched, fully processed provider refund can reduce the eligible sponsored total, and totals cannot fall below zero.
 
-`get_leaderboard` provides 50-row server-rendered pages for All-Time, Today, and category views. Composite descending indexes match ranking and daily queries. Public clicks use stored destinations only. PostgreSQL RPC counting is the durable fallback; Upstash can buffer hot counters and the authenticated Vercel cron flushes idempotent deltas.
+Existing-listing boosts lock the latest stored total and require `target_total = current_total + payable_amount`. If another capture changes the total first, the stale attempt fails safely and the seller must refresh rather than underpay.
 
-Presence uses anonymous short-lived identifiers in a Redis sorted set. The visitor figure uses HyperLogLog. Neither requires an account or stores profile data.
+## Upload lifecycle
 
-## Failure behavior
+Product uploads move from an unassigned staging path to a unique claim and then to a listing-owned final path. The database path is finalized atomically, superseded or abandoned paths enter a durable deletion queue, and the protected cleanup job removes aged staging/claim objects and drains that queue.
 
-- No production database: leaderboard reads are empty and checkout fails closed.
-- No production Razorpay keys: order creation fails; rank is unchanged.
-- Delayed webhook: UI keeps polling and reports a pending confirmation.
-- Invalid or unknown webhook: rejected or acknowledged without a rank mutation.
-- Redis unavailable: high-risk endpoints fall back to conservative in-process limits; click counting falls back to PostgreSQL.
-- Metadata failure: a valid public destination can still use its normalized hostname/handle.
+## Reads and visibility
 
-Development fixtures are loaded only outside production and never appear in production migrations.
+`search_marketplace` provides URL-filtered full-text discovery and real-data sort modes. Main ranking remains eligible verified spend; Trending is separately labelled and uses current activity signals. Public boards, brand products, counts, stats, and activity exclude unpaid or unmoderated non-legacy listings. Direct internal lookup is reserved for payment/status pages, while public product and redirect routes repeat visibility checks.
+
+Migrated rows retain their canonical keys, totals, and rank order. Existing installations preserve the guarded India-date cutover for historical daily aggregates; fresh databases use Asia/Kolkata dates immediately.

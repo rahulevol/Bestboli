@@ -6,7 +6,7 @@ export function PeriodToggle({ period, categorySlug }: { period: LeaderboardPeri
   return (
     <div className="segmented" aria-label="Leaderboard period">
       <Link href={href("all-time")} className={period === "all-time" ? "active" : ""} aria-current={period === "all-time" ? "page" : undefined}>All-time</Link>
-      <Link href={href("today")} className={period === "today" ? "active" : ""} aria-current={period === "today" ? "page" : undefined}>Today · UTC</Link>
+      <Link href={href("today")} className={period === "today" ? "active" : ""} aria-current={period === "today" ? "page" : undefined}>Today</Link>
     </div>
   );
 }
