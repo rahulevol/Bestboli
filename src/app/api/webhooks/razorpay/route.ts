@@ -201,7 +201,13 @@ export async function POST(request: Request) {
       errorMessage,
     });
     log("info", "webhook_received", { eventId, eventType, duplicate: durable.duplicate === true, needsAttention: durable.needs_attention === true });
-    if (durable.needs_attention === true || ["processed", "duplicate"].includes(String(durable.processing_status || ""))) {
+    const processingStatus = String(durable.processing_status || "");
+    const freshAuthorizedEvent = eventType === "payment.authorized"
+      && durable.duplicate !== true
+      && processingStatus === "processed";
+    if (durable.needs_attention === true
+      || ["ignored", "duplicate"].includes(processingStatus)
+      || (processingStatus === "processed" && !freshAuthorizedEvent)) {
       return Response.json({ received: true, duplicate: durable.duplicate === true, needsAttention: durable.needs_attention === true });
     }
 

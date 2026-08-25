@@ -48,6 +48,21 @@ const capturedEvent = {
   },
 };
 
+const authorizedEvent = {
+  event: "payment.authorized",
+  payload: {
+    payment: {
+      entity: {
+        id: "pay_webhook_test",
+        order_id: storedPayment.providerOrderId,
+        amount: 50_000,
+        currency: "INR",
+        status: "authorized",
+      },
+    },
+  },
+};
+
 function request(event = capturedEvent, eventId = "evt_webhook_test"): Request {
   return new Request("https://bestboli.test/api/webhooks/razorpay", {
     method: "POST",
@@ -133,5 +148,54 @@ describe("Razorpay webhook route security and idempotency", () => {
       providerEventId: "evt_webhook_test",
       eventType: "payment.captured",
     }));
+  });
+
+  it("rechecks provider state for a fresh authorized event already durably processed", async () => {
+    mocks.recordEvent
+      .mockResolvedValueOnce({ duplicate: false, processing_status: "processed", needs_attention: false })
+      .mockResolvedValueOnce({ duplicate: false, processing_status: "received", needs_attention: false });
+
+    const response = await POST(request(authorizedEvent, "evt_authorized_test"));
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ received: true });
+    expect(mocks.getPaymentByOrderId).toHaveBeenCalledWith(storedPayment.providerOrderId);
+    expect(mocks.recordEvent).toHaveBeenNthCalledWith(2, expect.objectContaining({
+      providerEventId: "reconcile:evt_authorized_test",
+      eventType: "reconciliation.captured",
+      providerOrderId: storedPayment.providerOrderId,
+      providerPaymentId: "pay_webhook_test",
+      providerStatus: "authorized",
+    }));
+    expect(mocks.reconcileCapture).toHaveBeenCalledWith(expect.objectContaining({
+      providerOrderId: storedPayment.providerOrderId,
+      providerPaymentId: "pay_webhook_test",
+      providerEventId: "reconcile:evt_authorized_test",
+      eventType: "reconciliation.captured",
+    }));
+  });
+
+  it("acknowledges a duplicate processed authorized event without another provider recheck", async () => {
+    mocks.recordEvent.mockResolvedValue({ duplicate: true, processing_status: "processed", needs_attention: false });
+
+    const response = await POST(request(authorizedEvent, "evt_authorized_duplicate"));
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ received: true, duplicate: true, needsAttention: false });
+    expect(mocks.getPaymentByOrderId).not.toHaveBeenCalled();
+    expect(mocks.reconcileCapture).not.toHaveBeenCalled();
+    expect(mocks.recordEvent).toHaveBeenCalledTimes(1);
+  });
+
+  it("acknowledges an ignored authorized event without a provider recheck", async () => {
+    mocks.recordEvent.mockResolvedValue({ duplicate: false, processing_status: "ignored", needs_attention: false });
+
+    const response = await POST(request(authorizedEvent, "evt_authorized_ignored"));
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ received: true, duplicate: false, needsAttention: false });
+    expect(mocks.getPaymentByOrderId).not.toHaveBeenCalled();
+    expect(mocks.reconcileCapture).not.toHaveBeenCalled();
+    expect(mocks.recordEvent).toHaveBeenCalledTimes(1);
   });
 });
