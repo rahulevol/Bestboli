@@ -2,6 +2,8 @@ import type { MetadataRoute } from "next";
 import { appUrl } from "@/config/brand";
 import { getCategories, getMarketplace, getSubcategories } from "@/lib/data/public-repository";
 
+export const dynamic = "force-dynamic";
+
 const MAX_SITEMAP_URLS = 50_000;
 
 async function getAllPublicListings(limit: number) {

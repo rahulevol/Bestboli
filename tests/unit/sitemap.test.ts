@@ -10,7 +10,7 @@ const repository = vi.hoisted(() => ({
 vi.mock("@/config/brand", () => ({ appUrl: () => new URL("https://bestboli.example") }));
 vi.mock("@/lib/data/public-repository", () => repository);
 
-import sitemap from "@/app/sitemap";
+import sitemap, { dynamic } from "@/app/sitemap";
 
 function listing(id: string, listingType: ListingType = "product"): LeaderboardEntry {
   return {
@@ -27,6 +27,10 @@ function marketplacePage(entries: LeaderboardEntry[], page: number, total: numbe
 }
 
 describe("sitemap", () => {
+  it("renders at request time so transient database state cannot break a deployment build", () => {
+    expect(dynamic).toBe("force-dynamic");
+  });
+
   beforeEach(() => {
     repository.getCategories.mockReset().mockResolvedValue([]);
     repository.getSubcategories.mockReset().mockResolvedValue([]);
