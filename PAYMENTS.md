@@ -56,9 +56,9 @@ Before accepting real payments:
 1. Create or select the business's Razorpay merchant account, complete the activation/KYC form, submit the required business and bank documents directly to Razorpay, and wait for website/account approval. Never add those documents to this repository.
 2. In Razorpay Dashboard, configure the settlement bank account and verify the settlement schedule. Settlement is separate from payment capture.
 3. Under **Account & Settings → Payment Capture**, enable automatic capture. Best Boli credits only payments that Razorpay reports as `captured`.
-4. In **Test Mode → Account & Settings → API Keys**, generate test credentials for local or Vercel Preview validation. Use `RAZORPAY_MODE=test` and `rzp_test_...` keys only outside production.
-5. Switch the Dashboard to **Live Mode**, open **Account & Settings → API Keys**, and generate live credentials. Store the live key ID and secret only in Vercel Production. Production intentionally rejects test mode, and Preview intentionally rejects live mode.
-6. In **Account & Settings → Webhooks**, add `https://bestboli.vercel.app/api/webhooks/razorpay`, generate a unique random webhook secret (it is not the API key secret), and subscribe to `payment.authorized`, `payment.captured`, `payment.failed`, `order.paid`, `refund.processed`, and `refund.failed`.
+4. In **Test Mode → Account & Settings → API Keys**, generate test credentials for local or isolated preview validation. Use `RAZORPAY_MODE=test` and `rzp_test_...` keys only outside production.
+5. Switch the Dashboard to **Live Mode**, open **Account & Settings → API Keys**, and generate live credentials. Store the live key ID and secret only in the Render production environment. Production intentionally rejects test mode, and previews intentionally reject live mode.
+6. In **Account & Settings → Webhooks**, add `https://bestboli.lol/api/webhooks/razorpay`, generate a unique random webhook secret (it is not the API key secret), and subscribe to `payment.authorized`, `payment.captured`, `payment.failed`, `order.paid`, `refund.processed`, and `refund.failed`.
 
 The required production variables are:
 
@@ -72,16 +72,16 @@ RAZORPAY_KEY_ID=rzp_live_...
 RAZORPAY_KEY_SECRET=...
 RAZORPAY_WEBHOOK_SECRET=...
 WEBHOOK_PAYLOAD_HASH_KEY=...
-PUBLIC_APP_URL=https://bestboli.vercel.app
-NEXT_PUBLIC_APP_URL=https://bestboli.vercel.app
-NEXT_PUBLIC_APP_DOMAIN=bestboli.vercel.app
+PUBLIC_APP_URL=https://bestboli.lol
+NEXT_PUBLIC_APP_URL=https://bestboli.lol
+NEXT_PUBLIC_APP_DOMAIN=bestboli.lol
 ```
 
 The public and server Razorpay key IDs must be identical. API key secrets, webhook secrets, the Supabase service-role key, KYC documents, bank details, and customer payment data must never be committed or sent through browser code. Redeploy after changing any `NEXT_PUBLIC_*` value because it is compiled into the client bundle.
 
 ## Go-live validation
 
-Use test credentials on a Preview deployment first. Verify order creation, UPI-first Checkout, a forged callback rejection, callback/webhook races, duplicate delivery, captured-but-private moderation, expired attempts, partial/full/failed refunds, and the protected provider ledger. Then switch only Vercel Production to live credentials, send one low-value real payment through Checkout, confirm the internal captured state and ranking update, and confirm the settlement in Razorpay Dashboard. Never infer success from the browser callback alone.
+Use test credentials on an isolated preview deployment first. Verify order creation, UPI-first Checkout, a forged callback rejection, callback/webhook races, duplicate delivery, captured-but-private moderation, expired attempts, partial/full/failed refunds, and the protected provider ledger. Then switch only Render production to live credentials, send one low-value real payment through Checkout, confirm the internal captured state and ranking update, and confirm the settlement in Razorpay Dashboard. Never infer success from the browser callback alone.
 
 ## Development provider
 

@@ -13,7 +13,9 @@ export interface RazorpayServerConfig {
 
 export function isProductionPaymentDeployment(): boolean {
   const vercelEnvironment = process.env.VERCEL_ENV?.trim().toLowerCase();
-  return vercelEnvironment ? vercelEnvironment === "production" : process.env.NODE_ENV === "production";
+  if (vercelEnvironment) return vercelEnvironment === "production";
+  if (process.env.RENDER === "true") return true;
+  return process.env.NODE_ENV === "production";
 }
 
 function serverOnly() {

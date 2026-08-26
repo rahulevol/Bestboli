@@ -58,6 +58,15 @@ describe("Razorpay server environment", () => {
     expect(() => getRazorpayServerConfig()).toThrow(/live mode is disabled outside/i);
   });
 
+  it("treats a Render service as production", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("VERCEL_ENV", "");
+    vi.stubEnv("RENDER", "true");
+    liveCredentials();
+    expect(isProductionPaymentDeployment()).toBe(true);
+    expect(getRazorpayServerConfig({ requireWebhookSecret: true })).toMatchObject({ mode: "live", isTest: false });
+  });
+
   it("requires a durable database for Razorpay even outside production", async () => {
     vi.stubEnv("NODE_ENV", "test");
     vi.stubEnv("VERCEL_ENV", "preview");

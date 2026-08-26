@@ -32,7 +32,7 @@ The public and server key IDs must match. The API secret and webhook secret must
 
 Create the webhook at `https://YOUR_DOMAIN/api/webhooks/razorpay` and subscribe to `payment.authorized`, `payment.captured`, `payment.failed`, `order.paid`, `refund.processed`, and `refund.failed`. Do not promote the deployment until a signed live/test event is accepted and an invalid signature is rejected.
 
-## 3. Vercel environment
+## 3. Render environment
 
 Required:
 
@@ -44,11 +44,11 @@ Required:
 
 `NEXT_PUBLIC_MIN_OPENING_BID_INR` must match `MIN_OPENING_BID_INR`, and `NEXT_PUBLIC_TOP_SPOT_INCREMENT_INR` must match `TOP_SPOT_INCREMENT_INR`. Optional presentation/monitoring variables are `NEXT_PUBLIC_BRAND_NAME`, `SENTRY_DSN`, `SENTRY_TRACES_SAMPLE_RATE`, `NEXT_PUBLIC_SENTRY_DSN`, and `NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE`.
 
-Distributed Upstash limits are required for production uploads and sensitive checkout, payment, status, metadata-preview, and admin endpoints. When that dependency is missing, those actions intentionally return `503 Service Unavailable`; they must never be presented as ordinary rate-limit exhaustion. Keep `PRODUCT_IMAGE_MAX_MB` at or below `4` so multipart requests stay below the Vercel Function request limit. `CRON_SECRET` protects click flushing, aged upload cleanup, expired-attempt cleanup and durable deletion-queue draining. Set `DEMO_MODE=false` in every deployed environment.
+Distributed Upstash limits are required for production uploads and sensitive checkout, payment, status, metadata-preview, and admin endpoints. When that dependency is missing, those actions intentionally return `503 Service Unavailable`; they must never be presented as ordinary rate-limit exhaustion. Keep `PRODUCT_IMAGE_MAX_MB` at or below `4` for predictable upload handling. `CRON_SECRET` protects click flushing, aged upload cleanup, expired-attempt cleanup and durable deletion-queue draining. Set `DEMO_MODE=false` in every deployed environment.
 
-Configure an isolated Preview environment first: Preview Supabase plus all migrations, Upstash, `PAYMENT_PROVIDER=razorpay`, `RAZORPAY_MODE=test`, matching `rzp_test_...` keys, and a Razorpay Test Mode webhook pointing at the public Preview URL. Production must use a separate live Supabase/Upstash configuration and `RAZORPAY_MODE=live` with matching `rzp_live_...` keys. Never place live Razorpay credentials in Preview.
+The root `render.yaml` defines the Singapore Node web service, health check, custom domain, safe public configuration and placeholders for protected values. Render prompts for each `sync: false` value on the initial Blueprint creation. Never commit those values. Configure an isolated preview separately when needed; production uses `RAZORPAY_MODE=live` with matching `rzp_live_...` keys.
 
-Run the environment preflight with variables for the intended Vercel scope loaded into the shell:
+Run the environment preflight with variables for the intended scope loaded into the shell:
 
 ```bash
 pnpm deployment:check preview
@@ -57,19 +57,19 @@ pnpm deployment:check production
 
 The check prints variable names and validation failures only; it does not print secret values. A successful Next.js build without a successful environment preflight is not deployment readiness.
 
-The package `prebuild` hook runs the same preflight automatically when Vercel sets `VERCEL_ENV` to `preview` or `production`. Local builds skip it.
+The package `prebuild` hook runs the production preflight automatically when Render sets `RENDER=true`, and still supports Vercel Preview/Production. Local builds skip it.
 
 Existing installations retain the guarded transition from legacy UTC daily totals to the Asia/Kolkata business date. Fresh installations use the India date immediately.
 
 ## 4. Release verification
 
 1. Attach the final domain. Set `PUBLIC_APP_URL` and `NEXT_PUBLIC_APP_URL` to its HTTPS origin, and set `NEXT_PUBLIC_APP_DOMAIN` to the same host without a scheme.
-2. Confirm `vercel env ls` contains every required variable in the intended Preview or Production scope, then run `pnpm deployment:check` for that scope.
+2. Confirm the Render service contains every required variable, then run `pnpm deployment:check production` against the exact values before deployment.
 3. Rebuild a disposable local database with `pnpm db:reset`, then run `pnpm exec supabase db lint --local --level warning` and `pnpm verify:full`.
 4. Smoke test `/`, Discover, categories/subcategories, product and brand pages, submission, boost, payment status, `/admin/payments`, and `/admin/categories` on desktop and mobile.
 5. In Razorpay test mode on Preview, create a small order and prove the board is unchanged before capture. Complete Checkout, verify server capture updates the eligible placement exactly once, then replay both callback and webhook without a second credit.
 6. Exercise dismissal, provider failure, delayed callback verification, an unknown signed order event, moderation-pending capture, and an ineligible capture requiring refund.
 7. Request a full refund and prove rank changes only after the verified `refund.processed` webhook; replay it and confirm no second reversal.
-8. Inspect the protected provider ledger and early Vercel/Sentry logs without logging secrets, raw payloads or payer data.
+8. Inspect the protected provider ledger and early Render/Sentry logs without logging secrets, raw payloads or payer data.
 
-Human launch gates: Razorpay KYC/live capture/webhook ownership, production Supabase/Vercel access, admin credential rotation, DNS, counsel-approved legal pages, prohibited-products policy, and an operator attention/refund runbook.
+Human launch gates: Razorpay KYC/live capture/webhook ownership, production Supabase/Render access, admin credential rotation, DNS, counsel-approved legal pages, prohibited-products policy, and an operator attention/refund runbook.

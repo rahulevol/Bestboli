@@ -1,0 +1,78 @@
+services:
+  - type: web
+    name: bestboli
+    runtime: node
+    repo: https://github.com/rahulevol/Bestboli
+    region: singapore
+    plan: free
+    autoDeployTrigger: commit
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm build
+    startCommand: pnpm exec next start -H 0.0.0.0 -p $PORT
+    healthCheckPath: /api/health
+    domains:
+      - bestboli.lol
+    envVars:
+      - key: NODE_VERSION
+        value: 24.19.0
+      - key: PUBLIC_APP_URL
+        value: https://bestboli.lol
+      - key: NEXT_PUBLIC_APP_URL
+        value: https://bestboli.lol
+      - key: NEXT_PUBLIC_APP_DOMAIN
+        value: bestboli.lol
+      - key: PAYMENT_PROVIDER
+        value: razorpay
+      - key: RAZORPAY_MODE
+        value: live
+      - key: BID_CURRENCY
+        value: INR
+      - key: BID_LOCALE
+        value: en-IN
+      - key: MIN_OPENING_BID_INR
+        value: "100"
+      - key: NEXT_PUBLIC_MIN_OPENING_BID_INR
+        value: "100"
+      - key: RANK_INCREMENT_INR
+        value: "10"
+      - key: TOP_SPOT_INCREMENT_INR
+        value: "100"
+      - key: NEXT_PUBLIC_TOP_SPOT_INCREMENT_INR
+        value: "100"
+      - key: MAX_BID_INR
+        value: "1000000"
+      - key: REQUIRE_LISTING_APPROVAL
+        value: "true"
+      - key: PRODUCT_IMAGE_MAX_MB
+        value: "4"
+      - key: PRODUCT_IMAGE_MIN_DIMENSION
+        value: "800"
+      - key: HEALTH_PRODUCT_DISCLAIMER
+        value: Product information is provided by the seller or brand. Verify ingredients, claims and suitability before purchasing.
+      - key: NEXT_PUBLIC_SOCIAL_HANDLE
+        value: "@bestboli"
+      - key: DEMO_MODE
+        value: "false"
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false
+      - key: NEXT_PUBLIC_RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: WEBHOOK_PAYLOAD_HASH_KEY
+        generateValue: true
+      - key: CRON_SECRET
+        generateValue: true
+      - key: ADMIN_BASIC_USERNAME
+        sync: false
+      - key: ADMIN_BASIC_PASSWORD
+        generateValue: true

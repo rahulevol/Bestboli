@@ -24,5 +24,6 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: brand.background, colorScheme: "light" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en" className={`${geist.variable} ${geistMono.variable}`} data-scroll-behavior="smooth"><body><a className="skip-link" href="#main">Skip to content</a><Header /><main id="main">{children}</main><Footer /><PresenceHeartbeat />{process.env.NODE_ENV === "production" && <><Analytics /><SpeedInsights /></>}</body></html>;
+  const vercelObservability = process.env.VERCEL_ENV === "production";
+  return <html lang="en" className={`${geist.variable} ${geistMono.variable}`} data-scroll-behavior="smooth"><body><a className="skip-link" href="#main">Skip to content</a><Header /><main id="main">{children}</main><Footer /><PresenceHeartbeat />{vercelObservability && <><Analytics /><SpeedInsights /></>}</body></html>;
 }

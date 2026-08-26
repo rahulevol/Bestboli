@@ -111,7 +111,7 @@ if (target !== "preview" && target !== "production") {
     errors.push("NEXT_PUBLIC_TOP_SPOT_INCREMENT_INR must match TOP_SPOT_INCREMENT_INR.");
   }
   if (minimumBid && maximumBid && maximumBid < minimumBid) errors.push("MAX_BID_INR must not be below MIN_OPENING_BID_INR.");
-  if (imageMaxMb > 4) errors.push("PRODUCT_IMAGE_MAX_MB must be 4 or lower for Vercel request limits.");
+  if (imageMaxMb > 4) errors.push("PRODUCT_IMAGE_MAX_MB must be 4 or lower for deployed request limits.");
   if (imageMinDimension > 4_000) errors.push("PRODUCT_IMAGE_MIN_DIMENSION must be 4000 or lower.");
   if (value("BID_CURRENCY") && value("BID_CURRENCY") !== "INR") errors.push("BID_CURRENCY must be INR.");
   if (value("BID_LOCALE") && value("BID_LOCALE") !== "en-IN") errors.push("BID_LOCALE must be en-IN.");

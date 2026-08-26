@@ -2,7 +2,7 @@
 
 Best Boli is an open sponsored discovery marketplace. Products, brands, websites, apps and services compete for transparent positions: eligible completed promotional bids decide the main rank. Existing listings pay only the server-calculated difference between their stored total and a new target.
 
-The application is a production-oriented Next.js 16 project with Supabase PostgreSQL, public product-image storage, Razorpay Checkout and verified webhooks, protected operations tools, Vitest coverage, Playwright journeys, and Vercel configuration.
+The application is a production-oriented Next.js 16 project with Supabase PostgreSQL, public product-image storage, Razorpay Checkout and verified webhooks, protected operations tools, Vitest coverage, Playwright journeys, and a Render deployment blueprint.
 
 ## Local development
 
