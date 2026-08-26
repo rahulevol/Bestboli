@@ -9,8 +9,8 @@ type Props = { params: Promise<{ pendingBidId: string }> };
 type JsonRecord = Record<string, unknown>;
 
 export const metadata: Metadata = {
-  title: "Secure payment",
-  description: "Complete a Best Boli sponsored-placement payment through Razorpay Checkout.",
+  title: "Confirm your move",
+  description: "Complete your Best Boli sponsored move.",
   robots: { index: false, follow: false },
 };
 
@@ -108,16 +108,16 @@ export default async function PaymentPage({ params }: Props) {
   return (
     <div className="shell interior-page payment-page">
       <header className="payment-page__header">
-        <span className="eyebrow">Secure Razorpay checkout</span>
-        <h1>{captured ? "Payment confirmed" : `Pay ${formatMoney(amountMinor)}`}</h1>
+        <span className="eyebrow">Confirm your move</span>
+        <h1>{captured ? "Your move is confirmed." : `Make your move · ${formatMoney(amountMinor)}`}</h1>
         <p>
           {captured
-            ? <>Razorpay has confirmed the sponsored-placement payment for <strong>{listingName}</strong>.</>
+            ? <>The sponsored position for <strong>{listingName}</strong> is confirmed.</>
             : checkout?.isTest && !checkout.isSimulated
               ? <>Test the sponsored-placement checkout for <strong>{listingName}</strong>. This is Razorpay Test Mode: no real UPI payee or money transfer exists.</>
               : checkout?.isSimulated
                 ? <>Test the sponsored-placement flow for <strong>{listingName}</strong>. This local simulation does not open Razorpay or move real money.</>
-                : <>Complete the sponsored-placement payment for <strong>{listingName}</strong>. UPI Intent or QR is shown first in Razorpay Checkout.</>}
+                : <>Your sponsored position for <strong>{listingName}</strong> updates after payment is successfully completed.</>}
         </p>
       </header>
 
@@ -131,41 +131,41 @@ export default async function PaymentPage({ params }: Props) {
         <RazorpayBidCheckout
           checkout={checkout}
           buttonClassName="primary-link payment-page__checkout-button"
-          buttonLabel={`Pay ${formatMoney(checkout.amount)} with Razorpay`}
+          buttonLabel={`Make My Move · ${formatMoney(checkout.amount)}`}
         />
       ) : null}
 
       {!terminal && !checkout ? (
         <section className="payment-page__unavailable" aria-labelledby="checkout-unavailable-heading">
           <h2 id="checkout-unavailable-heading">Checkout details are unavailable</h2>
-          <p>No payment has been confirmed from this page. Return to submission to create a fresh server-priced Razorpay order.</p>
-          <Link className="primary-link" href="/submit">Return to submission</Link>
+          <p>This move is no longer ready for payment. Return to the board and prepare a fresh one.</p>
+          <Link className="primary-link" href="/submit">Prepare a New Move</Link>
         </section>
       ) : null}
 
       {terminal ? (
         <section className="payment-page__confirmed" aria-labelledby="payment-result-heading">
-          <h2 id="payment-result-heading">{captured ? "Server-confirmed capture" : status === "refunded" ? "Payment refunded" : "Payment not captured"}</h2>
+          <h2 id="payment-result-heading">{captured ? "Position updated" : status === "refunded" ? "Payment refunded" : "That move didn’t go through"}</h2>
           {captured ? (
             <>
               <div className="bid-status-page__confirmed-grid">
                 <div><span>Listing</span><strong>{listingName}</strong></div>
-                <div><span>Amount captured</span><strong>{formatMoney(amountMinor)}</strong></div>
-                <div><span>Confirmed</span><strong>{capturedAt ? new Date(capturedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }) : "Recorded by server"}</strong></div>
+                <div><span>Amount</span><strong>{formatMoney(amountMinor)}</strong></div>
+                <div><span>Confirmed</span><strong>{capturedAt ? new Date(capturedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }) : "Confirmed"}</strong></div>
                 <div><span>New sponsored total</span><strong>{newTotal !== null ? formatMoney(newTotal) : "Updating"}</strong></div>
                 {publishedRank ? <div><span>Overall rank</span><strong>#{overallRank.toLocaleString("en-IN")}</strong></div> : null}
                 {publishedRank && categoryRank !== null && categoryRank > 0 ? <div><span>Category rank</span><strong>#{categoryRank.toLocaleString("en-IN")}</strong></div> : null}
               </div>
-              {!publishedRank ? <p className="bid-status-page__publication-note">{requiresRefund ? "The capture is ineligible for ranking and is marked for a provider refund." : rankingCredited === false ? "The capture was not credited to rank; follow the reconciliation status." : "Listing moderation or publication is still pending, so no public rank is shown."}</p> : null}
+              {!publishedRank ? <p className="bid-status-page__publication-note">{requiresRefund ? "This payment is being returned and does not affect the board." : rankingCredited === false ? "This move has not changed the board. Follow its status before trying again." : "The listing is still awaiting review, so no public rank is shown yet."}</p> : null}
             </>
-          ) : <p>This attempt does not add to the sponsored total or reserve a position.</p>}
+          ) : <p>Nothing changed on the leaderboard. You can try again whenever you&apos;re ready.</p>}
           {statusUrl ? <Link className="primary-link" href={statusUrl}>View payment status</Link> : null}
         </section>
       ) : null}
 
       <div className="payment-page__actions">
         {statusUrl && !terminal ? <Link className="secondary-button" href={statusUrl}>View status</Link> : null}
-        <Link className="secondary-button" href="/submit">Back to submissions</Link>
+        <Link className="secondary-button" href="/submit">Back to the Board Entry</Link>
       </div>
     </div>
   );

@@ -1,13 +1,13 @@
 import { expect, test } from "@playwright/test";
 
-test("homepage loads with responsive navigation, real stats and sponsored leaderboard", async ({ page, isMobile }) => {
+test("homepage loads with responsive navigation and the open sponsored leaderboard", async ({ page, isMobile }) => {
   const browserErrors: string[] = [];
   page.on("pageerror", (error) => browserErrors.push(error.message));
   page.on("console", (message) => { if (message.type() === "error") browserErrors.push(message.text()); });
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /Brands bid/i })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Top ranked today" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Leaderboard" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Bid for attention/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What's moving right now." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No mystery algorithm here." })).toBeVisible();
   await expect(page.getByTestId("leaderboard-row").first()).toBeVisible();
   await expect(page.getByText("Sponsored ranking", { exact: true }).first()).toBeVisible();
   if (isMobile) await expect(page.getByText("Menu", { exact: true })).toBeVisible();
@@ -21,31 +21,41 @@ test("existing listing boost charges only the delta and warns that rank can move
   await expect(page.getByText("₹2,480", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Custom cumulative target in INR")).toHaveValue("5000");
   await expect(page.getByText("₹2,520", { exact: true })).toBeVisible();
-  await expect(page.getByText(/Rank is estimated and may move/)).toBeVisible();
+  await expect(page.locator(".boost-listing-form__warning")).toContainText(/board can move before payment completes/i);
 });
 
-test("simulated Razorpay checkout captures once and confirms the sponsored placement", async ({ page }, testInfo) => {
+test("simulated checkout captures once and confirms the sponsored placement", async ({ page }, testInfo) => {
   const suffix = testInfo.project.name.replace(/\W/g, "").toLowerCase();
   await page.goto("/submit");
   await page.getByRole("radio", { name: /^Website/ }).check();
-  await page.getByRole("button", { name: "Continue to details" }).click();
+  await page.getByRole("button", { name: "Build My Listing" }).click();
   await page.getByLabel("Website name").fill(`Pay Flow ${suffix}`);
   await page.getByLabel("Category", { exact: true }).selectOption("developer-tools");
   await page.getByLabel("Short description").fill("A fictional listing used to verify the complete simulated payment journey.");
   await page.getByLabel("Destination URL").fill(`https://example.com/pay-flow-${suffix}`);
   await page.getByLabel("Email").fill(`payflow-${suffix}@example.com`);
-  await page.getByRole("button", { name: "Review bid" }).click();
-  await page.getByRole("button", { name: /Continue to secure checkout/ }).click();
+  await page.getByRole("button", { name: "Choose My Position" }).click();
+  await page.getByRole("button", { name: /Enter the Board/ }).click();
 
-  await expect(page.getByText("Payment captured and verified.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Your payment is confirmed.", { exact: false })).toBeVisible();
   await expect(page.getByRole("button", { name: "Payment confirmed" })).toBeDisabled();
   await expect(page.getByRole("region", { name: "Confirmed payment and placement" })).toBeVisible();
 });
 
 test("discover search and taxonomy navigation preserve sponsored discovery", async ({ page }) => {
   await page.goto("/discover?query=Aamra&categorySlug=skincare-beauty&subcategorySlug=sunscreen");
-  await expect(page.getByRole("heading", { name: "Discover what is bidding for attention" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Explore the board." })).toBeVisible();
   await expect(page.getByText("Aamra Leaf Mineral Sunscreen", { exact: true })).toBeVisible();
+  const destination = page.getByRole("link", { name: "Aamra Leaf Mineral Sunscreen", exact: true }).first();
+  await expect(destination).toHaveAttribute("href", "https://aamra-leaf-mineral-sunscreen.example/");
+  await expect(destination).toHaveAttribute("target", "_blank");
+  const [visitRequest, externalPage] = await Promise.all([
+    page.waitForRequest((request) => request.url().includes("/api/listings/") && request.url().endsWith("/click")),
+    page.waitForEvent("popup"),
+    destination.click(),
+  ]);
+  expect(visitRequest.method()).toBe("POST");
+  await externalPage.close();
   await page.goto("/category/skincare-beauty/sunscreen");
   await expect(page.getByRole("heading", { name: "Sunscreen", exact: true })).toBeVisible();
   await expect(page.getByText("Aamra Leaf Mineral Sunscreen", { exact: true })).toBeVisible();
@@ -61,10 +71,10 @@ test("legacy website and richer product detail pages remain crawlable", async ({
   await expect(page.getByRole("heading", { name: "Aamra Leaf Mineral Sunscreen", exact: true })).toBeVisible();
   await expect(page.getByText("Health product information")).toBeVisible();
   if (isMobile) await expect(page.getByRole("navigation", { name: /Actions for Aamra Leaf/ })).toBeVisible();
-  else await expect(page.getByRole("link", { name: /Visit product/i }).first()).toBeVisible();
+  else await expect(page.getByRole("link", { name: /See the Product/i }).first()).toBeVisible();
 });
 
-test("product detail stays usable at the specified India-first mobile viewports", async ({ page }) => {
+test("product detail stays usable at the specified mobile viewports", async ({ page }) => {
   for (const viewport of [
     { width: 360, height: 800 },
     { width: 375, height: 812 },

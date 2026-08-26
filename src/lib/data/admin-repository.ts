@@ -114,12 +114,12 @@ export async function getAdminProviderPayments(limit = 250): Promise<AdminProvid
 
   const client = getServiceClient();
   const safeLimit = Math.min(Math.max(Math.trunc(limit), 1), 500);
-  const indiaNow = new Date(Date.now() + 5.5 * 60 * 60 * 1_000);
-  const startOfTodayIndia = new Date(Date.UTC(
-    indiaNow.getUTCFullYear(),
-    indiaNow.getUTCMonth(),
-    indiaNow.getUTCDate(),
-  ) - 5.5 * 60 * 60 * 1_000).toISOString();
+  const now = new Date();
+  const startOfTodayUtc = new Date(Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate(),
+  )).toISOString();
   const staleReceivedBefore = new Date(Date.now() - 10 * 60 * 1_000).toISOString();
   const [paymentsResult, refundRequestsResult, eventsResult, staleEventsResult, metricsResult] = await Promise.all([
     client
@@ -148,7 +148,7 @@ export async function getAdminProviderPayments(limit = 250): Promise<AdminProvid
       .lt("received_at", staleReceivedBefore)
       .order("received_at", { ascending: false })
       .limit(safeLimit),
-    client.rpc("get_razorpay_admin_metrics", { p_since: startOfTodayIndia }),
+    client.rpc("get_razorpay_admin_metrics", { p_since: startOfTodayUtc }),
   ]);
   const error = paymentsResult.error || refundRequestsResult.error || eventsResult.error || staleEventsResult.error || metricsResult.error;
   if (error) throw new Error(`Admin provider payment query failed: ${error.message}`);

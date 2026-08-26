@@ -34,10 +34,18 @@ export function parseOptionalInrPrice(value: unknown): number | null {
 }
 
 export function formatMoney(minor: number, options: { compact?: boolean; showDecimals?: boolean } = {}): string {
+  return formatCurrency(minor, brand.currency, options);
+}
+
+export function formatCurrency(
+  minor: number,
+  currency = brand.currency,
+  options: { compact?: boolean; showDecimals?: boolean; locale?: string } = {},
+): string {
   const amount = minorToUnits(minor);
-  return new Intl.NumberFormat(brand.locale, {
+  return new Intl.NumberFormat(options.locale || brand.locale, {
     style: "currency",
-    currency: brand.currency,
+    currency: currency.toUpperCase(),
     notation: options.compact ? "compact" : "standard",
     minimumFractionDigits: options.showDecimals ? 2 : 0,
     maximumFractionDigits: options.showDecimals ? 2 : 0,

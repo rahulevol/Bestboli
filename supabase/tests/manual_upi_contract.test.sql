@@ -2,7 +2,7 @@ begin;
 
 set local app.allow_legacy_manual_upi = 'on';
 
-select plan(82);
+select plan(83);
 
 select ok(to_regprocedure('public.approve_manual_upi_bid(uuid,text,text)') is not null, 'manual approval RPC exists');
 select ok(to_regprocedure('public.refund_manual_upi_payment(uuid,text,text)') is not null, 'manual refund RPC exists');
@@ -10,8 +10,9 @@ select ok(to_regprocedure('public.get_orphaned_payment_evidence(interval,integer
 select ok(to_regprocedure('public.search_admin_pending_bid_ids(public.pending_bid_status,text,integer)') is not null, 'admin reconciliation search RPC exists');
 select ok(
   pg_get_functiondef('public.fulfill_payment(uuid,text,text,text,text)'::regprocedure) like '%marketplace_business_date%'
+    and pg_get_functiondef('public.marketplace_business_date(timestamptz)'::regprocedure) like '%utc_daily_cycle_started_at%'
     and pg_get_functiondef('public.marketplace_business_date(timestamptz)'::regprocedure) like '%Asia/Kolkata%',
-  'provider fulfillment uses the guarded India business-date cutover'
+  'provider fulfillment uses the guarded historical-to-UTC daily cutover'
 );
 select ok(not has_function_privilege('anon', 'public.approve_manual_upi_bid(uuid,text,text)', 'EXECUTE'), 'anon cannot approve payments');
 select ok(not has_function_privilege('authenticated', 'public.approve_manual_upi_bid(uuid,text,text)', 'EXECUTE'), 'authenticated users cannot approve payments');
@@ -24,8 +25,8 @@ select is((select public from storage.buckets where id = 'product-images'), true
 select is((select public from storage.buckets where id = 'payment-screenshots'), false, 'payment evidence bucket is private');
 select is(
   public.marketplace_business_date(clock_timestamp()),
-  (clock_timestamp() at time zone 'Asia/Kolkata')::date,
-  'fresh installs use the India business date immediately'
+  (clock_timestamp() at time zone 'UTC')::date,
+  'fresh installs use the UTC calendar date immediately'
 );
 
 create temporary table contract_context (
@@ -166,9 +167,9 @@ select is((select all_time_total from public.listings where id = (select first_l
 select is(
   (select amount from public.listing_daily_totals
    where listing_id = (select first_listing_id from contract_context)
-     and date_utc = (clock_timestamp() at time zone 'Asia/Kolkata')::date),
+     and date_utc = (clock_timestamp() at time zone 'UTC')::date),
   50000::bigint,
-  'approval credits the India business date'
+  'approval credits the UTC calendar date'
 );
 select is((select count(*) from public.activity where listing_id = (select first_listing_id from contract_context)), 1::bigint, 'approval creates one public activity row');
 select is(
@@ -713,8 +714,8 @@ with created_listing as (
   returning id
 ), capture_times as (
   select
-    ((public.marketplace_business_date(clock_timestamp())::timestamp + time '09:00') at time zone 'Asia/Kolkata') as first_at,
-    ((public.marketplace_business_date(clock_timestamp())::timestamp + time '10:00') at time zone 'Asia/Kolkata') as second_at
+    ((public.marketplace_business_date(clock_timestamp())::timestamp + time '09:00') at time zone 'UTC') as first_at,
+    ((public.marketplace_business_date(clock_timestamp())::timestamp + time '10:00') at time zone 'UTC') as second_at
 ), first_payment as (
   insert into public.payments (
     listing_id, provider, provider_order_id, provider_payment_id, currency,
@@ -882,7 +883,8 @@ select ok(
 );
 
 update public.marketplace_runtime_settings
-set india_daily_cutover_date = date '2030-01-03'
+set india_daily_cutover_date = date '2030-01-03',
+    utc_daily_cycle_started_at = timestamptz '2031-01-01 00:00:00+00'
 where singleton;
 select is(
   public.marketplace_business_date(timestamptz '2030-01-01 20:00:00+00'),
@@ -893,6 +895,14 @@ select is(
   public.marketplace_business_date(timestamptz '2030-01-02 20:00:00+00'),
   date '2030-01-03',
   'upgrades switch cleanly to India dates at the configured midnight'
+);
+update public.marketplace_runtime_settings
+set utc_daily_cycle_started_at = timestamptz '2030-01-02 00:00:00+00'
+where singleton;
+select is(
+  public.marketplace_business_date(timestamptz '2030-01-02 20:00:00+00'),
+  date '2030-01-02',
+  'new activity uses UTC after the global daily-cycle cutover'
 );
 select ok(
   (select count(*) > 0 from public.listings where legacy_migrated and listing_type = 'website'),

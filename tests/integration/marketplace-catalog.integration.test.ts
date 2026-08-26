@@ -20,7 +20,7 @@ const EXPECTED_PRIMARY_HIERARCHY = {
   books: [
     "Fiction", "Non-Fiction", "Business", "Entrepreneurship", "Personal Finance", "Self Help",
     "Psychology", "Biography", "Romance", "Thriller", "Fantasy", "Science Fiction", "Academic",
-    "Children's Books", "Comics & Graphic Novels", "Indian Literature", "Other Books",
+    "Children's Books", "Comics & Graphic Novels", "Regional Literature", "Other Books",
   ],
   "skincare-beauty": [
     "Face Wash & Cleansers", "Serums", "Moisturisers", "Sunscreen", "Acne Care", "Anti-Ageing",
@@ -40,7 +40,7 @@ const EXPECTED_PRIMARY_HIERARCHY = {
   ],
   "food-beverages": [
     "Snacks", "Healthy Snacks", "Beverages", "Coffee", "Tea", "Packaged Foods", "Organic Foods",
-    "Spices", "Indian Sweets", "Bakery", "Ready to Eat", "Gourmet Food", "Other Food",
+    "Spices", "Traditional Sweets", "Bakery", "Ready to Eat", "Gourmet Food", "Other Food",
   ],
   electronics: [
     "Smartphones", "Laptops", "Audio", "Smartwatches", "Accessories", "Gaming", "Cameras",

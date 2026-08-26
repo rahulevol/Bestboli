@@ -10,8 +10,8 @@ import { parseMarketplaceFilters } from "@/lib/marketplace/filters";
 type Props = { searchParams: Promise<MarketplaceSearchParams> };
 
 export const metadata: Metadata = {
-  title: "Discover sponsored products and brands",
-  description: "Search and filter products, brands, websites, apps and services ranked by verified promotional spend in India.",
+  title: "Explore the board",
+  description: "Search products, brands, websites, apps and services competing for attention on an open sponsored leaderboard.",
   alternates: { canonical: "/discover" },
 };
 
@@ -29,10 +29,10 @@ export default async function DiscoverPage({ searchParams }: Props) {
       <header className="marketplace-page-heading">
         <div>
           <span className="eyebrow">Products compete. You discover.</span>
-          <h1>Discover what is bidding for attention</h1>
-          <p>Explore products, brands and businesses across India. Every position is transparent and paid for by the promoter.</p>
+          <h1>Explore the board.</h1>
+          <p>Products, brands, apps and ideas are competing for attention. Find something worth clicking.</p>
         </div>
-        <Link className="primary-link" href="/submit">Promote a product</Link>
+        <Link className="primary-link" href="/submit">Enter the Board →</Link>
       </header>
 
       <SponsoredDisclosure />
@@ -41,10 +41,10 @@ export default async function DiscoverPage({ searchParams }: Props) {
       <section className="marketplace-results" aria-labelledby="marketplace-results-title">
         <div className="marketplace-results__heading">
           <div>
-            <span className="eyebrow">{marketplace.total.toLocaleString("en-IN")} ranked listings</span>
-            <h2 id="marketplace-results-title">Marketplace results</h2>
+            <span className="eyebrow">{marketplace.total.toLocaleString()} ranked listings</span>
+            <h2 id="marketplace-results-title">See what&apos;s rising</h2>
           </div>
-          <p>{filters.sort === "trending" ? "Trending is calculated separately from the paid leaderboard using recent real activity." : "Rank follows verified promotional spend."}</p>
+          <p>{filters.sort === "trending" ? "Trending reflects recent activity and stays separate from sponsored rank." : "Completed promotional bids determine position."}</p>
         </div>
 
         {marketplace.entries.length ? (
@@ -55,9 +55,9 @@ export default async function DiscoverPage({ searchParams }: Props) {
           </div>
         ) : (
           <div className="empty-marketplace-state">
-            <h3>No matching listings yet</h3>
-            <p>Try clearing a filter, or claim the first sponsored position in this market.</p>
-            <Link className="primary-link" href="/submit">List a product</Link>
+            <h3>Nothing owns this corner yet.</h3>
+            <p>Try another search—or be the first to enter it.</p>
+            <Link className="primary-link" href="/submit">Enter This Category →</Link>
           </div>
         )}
 

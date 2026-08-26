@@ -54,7 +54,7 @@ export function MarketplaceFilters({
             type="search"
             name="query"
             defaultValue={filters.query || ""}
-            placeholder="Search products, brands and categories"
+            placeholder="Search the board..."
             autoComplete="off"
           />
         </label>
@@ -113,7 +113,7 @@ export function MarketplaceFilters({
       </div>
 
       <fieldset className="marketplace-filters__price">
-        <legend>Product price in INR</legend>
+        <legend>Price <small>({process.env.BID_CURRENCY || "INR"})</small></legend>
         <label>
           <span>Minimum price</span>
           <input
@@ -123,7 +123,7 @@ export function MarketplaceFilters({
             step="1"
             inputMode="numeric"
             defaultValue={filters.minPrice === undefined ? "" : minorToUnits(filters.minPrice)}
-            placeholder="₹ Min"
+            placeholder="Minimum"
           />
         </label>
         <label>
@@ -135,7 +135,7 @@ export function MarketplaceFilters({
             step="1"
             inputMode="numeric"
             defaultValue={filters.maxPrice === undefined ? "" : minorToUnits(filters.maxPrice)}
-            placeholder="₹ Max"
+            placeholder="Maximum"
           />
         </label>
       </fieldset>
@@ -146,8 +146,8 @@ export function MarketplaceFilters({
       </label>
 
       <div className="marketplace-filters__actions">
-        <button type="submit">Apply filters</button>
-        <Link href={action}>Clear filters</Link>
+        <button type="submit">Show Results</button>
+        <Link href={action}>Reset</Link>
       </div>
     </Form>
   );

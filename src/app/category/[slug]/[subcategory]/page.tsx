@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, subcategory: subcategorySlug } = await params;
   const [category, subcategory] = await Promise.all([getCategory(slug), getSubcategory(slug, subcategorySlug)]);
   if (!category || !subcategory) return { title: "Subcategory not found" };
-  return { title: `Top ${subcategory.name} in India — sponsored rankings`, description: `${subcategory.description} Rankings are determined by verified promotional spend.`, alternates: { canonical: `/category/${category.slug}/${subcategory.slug}` } };
+  return { title: `${subcategory.name} sponsored rankings`, description: `${subcategory.description} Explore an open sponsored ranking.`, alternates: { canonical: `/category/${category.slug}/${subcategory.slug}` } };
 }
 
 export default async function SubcategoryPage({ params, searchParams }: Props) {
@@ -38,7 +38,7 @@ export default async function SubcategoryPage({ params, searchParams }: Props) {
       <SponsoredDisclosure />
       <section className="marketplace-results category-marketplace-results" aria-labelledby="subcategory-ranking-title">
         <div className="marketplace-results__heading"><div><span className="eyebrow">{marketplace.total.toLocaleString("en-IN")} placements</span><h2 id="subcategory-ranking-title">{sort === "today" ? "Top today" : sort === "trending" ? "Trending" : "Sponsored ranking"}</h2></div><nav className="marketplace-sort-tabs" aria-label="Sort subcategory listings"><Link className={sort === "highest-bid" ? "active" : ""} href={`/category/${category.slug}/${subcategory.slug}?sort=highest-bid`}>Overall</Link><Link className={sort === "today" ? "active" : ""} href={`/category/${category.slug}/${subcategory.slug}?sort=today`}>Today</Link><Link className={sort === "trending" ? "active" : ""} href={`/category/${category.slug}/${subcategory.slug}?sort=trending`}>Trending</Link></nav></div>
-        {marketplace.entries.length ? <div className="product-card-grid">{marketplace.entries.map((listing, index) => <VisualProductCard key={listing.id} listing={listing} preloadImage={marketplace.page === 1 && index < 2} />)}</div> : <div className="empty-marketplace-state"><h3>Be first in {subcategory.name}</h3><p>Listings appear after verified Razorpay capture and any required content moderation are complete.</p><Link className="primary-link" href={`/submit?category=${encodeURIComponent(category.slug)}&subcategory=${encodeURIComponent(subcategory.slug)}`}>Claim the first position</Link></div>}
+        {marketplace.entries.length ? <div className="product-card-grid">{marketplace.entries.map((listing, index) => <VisualProductCard key={listing.id} listing={listing} preloadImage={marketplace.page === 1 && index < 2} />)}</div> : <div className="empty-marketplace-state"><h3>Nobody owns this corner yet.</h3><p>That could change with one listing.</p><Link className="primary-link" href={`/submit?category=${encodeURIComponent(category.slug)}&subcategory=${encodeURIComponent(subcategory.slug)}`}>Make the First Move →</Link></div>}
         <MarketplacePagination page={marketplace.page} pageSize={marketplace.pageSize} total={marketplace.total} basePath={`/category/${category.slug}/${subcategory.slug}`} searchParams={query} />
       </section>
     </div>

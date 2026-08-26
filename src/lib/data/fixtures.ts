@@ -80,7 +80,7 @@ export const fixtureBrands: BrandProfile[] = [
     slug: "aamra-leaf",
     name: "Aamra Leaf",
     normalizedName: "aamra leaf",
-    description: "A fictional Indian skincare label used only in the development marketplace preview.",
+    description: "A fictional skincare label used only in the development marketplace preview.",
     logoUrl: null,
     websiteUrl: "https://aamra-leaf.example",
     instagramUrl: null,
@@ -232,7 +232,7 @@ export const fixtureMarketplaceListings: Listing[] = marketplaceFixtureSeeds.map
     discountedPrice: seed.discountedPrice,
     currency: "INR",
     availabilityStatus: "in_stock",
-    location: "India",
+    location: "Online",
     shippingIndia: true,
   };
   return {

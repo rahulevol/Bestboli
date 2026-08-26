@@ -29,7 +29,7 @@ The server re-fetches payment/refund state from Razorpay before financial mutati
 
 ## Capture and eligibility
 
-Eligible capture creates one trusted captured ledger result and atomically updates all-time spend, the Asia/Kolkata daily bucket, rank-achieved time, activity and submission state. If real captured money arrives after the listing, taxonomy or brand placement becomes ineligible, the ledger still records the capture but applies no ranking credit and marks it for refund.
+Eligible capture creates one trusted captured ledger result and atomically updates all-time spend, the current UTC daily bucket, rank-achieved time, activity and submission state. If real captured money arrives after the listing, taxonomy or brand placement becomes ineligible, the ledger still records the capture but applies no ranking credit and marks it for refund.
 
 Identity verification remains separate from paid placement. Payment cannot automatically verify a brand, product or seller.
 

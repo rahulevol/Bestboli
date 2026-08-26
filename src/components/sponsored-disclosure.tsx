@@ -12,8 +12,8 @@ export function SponsoredDisclosure({
   const disclosure =
     message ||
     (compact
-      ? "Verified promotional spend determines rank."
-      : "Ranked by verified promotional spend, not by editorial recommendation.");
+      ? "Completed promotional bids determine position—not editorial opinion."
+      : "Sponsored positions are determined by completed promotional bids. They are not product ratings or editorial recommendations.");
 
   return (
     <aside

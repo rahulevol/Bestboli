@@ -1,6 +1,6 @@
 # Best Boli
 
-Best Boli is an India-first sponsored discovery marketplace. Products, brands, websites, apps, and services compete for transparent positions: eligible cumulative promotional spend confirmed through Razorpay decides the main rank. Existing listings pay only the server-calculated difference between their stored total and a new target.
+Best Boli is an open sponsored discovery marketplace. Products, brands, websites, apps and services compete for transparent positions: eligible completed promotional bids decide the main rank. Existing listings pay only the server-calculated difference between their stored total and a new target.
 
 The application is a production-oriented Next.js 16 project with Supabase PostgreSQL, public product-image storage, Razorpay Checkout and verified webhooks, protected operations tools, Vitest coverage, Playwright journeys, and Vercel configuration.
 
@@ -36,7 +36,7 @@ pnpm verify:full
 ## Ranking and visibility
 
 - All-time order: `all_time_total DESC, rank_achieved_at ASC`.
-- Today uses eligible captured money for the Asia/Kolkata business date.
+- Today uses eligible completed payments for the UTC calendar date.
 - Money is always stored as integer paise; the browser never chooses the payable amount.
 - A pending order or client checkout callback never reserves a position or changes a public total.
 - A non-legacy listing is public only after verified capture and, when configured, listing moderation approval.
@@ -54,4 +54,4 @@ pnpm verify:full
 
 Read [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY.md](SECURITY.md), [PAYMENTS.md](PAYMENTS.md), and [DEPLOYMENT.md](DEPLOYMENT.md) before operating the service.
 
-The legal pages are launch templates, not legal advice. Have qualified Indian counsel review them before accepting real payments.
+Internal legal-review status and operator follow-ups are tracked in `LEGAL_REVIEW.md`; public legal pages do not expose implementation TODOs.

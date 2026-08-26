@@ -1,7 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
+import { OutboundLink } from "@/components/outbound-link";
 import { SponsoredDisclosure } from "@/components/sponsored-disclosure";
 import { VerifiedBadge } from "@/components/verified-badge";
+import { getListingDestination } from "@/lib/listing-destination";
 import { formatMoney } from "@/lib/money";
 import type { LeaderboardEntry } from "@/types/domain";
 
@@ -59,9 +61,9 @@ export function ProductCard({
   preloadImage = false,
   className = "",
 }: ProductCardProps) {
-  const resolvedDetailHref =
-    detailHref || (listing.listingType === "brand" ? `/brand/${listing.brand?.slug || listing.slug}` : `/product/${listing.slug}`);
+  const resolvedDetailHref = detailHref || (listing.listingType === "brand" ? `/brand/${listing.brand?.slug || listing.slug}` : `/product/${listing.slug}`);
   const resolvedBidHref = bidHref || `/submit?listing=${encodeURIComponent(listing.slug)}`;
+  const destination = getListingDestination(listing);
   const imageSource = firstNonEmpty(
     listing.primaryImageUrl,
     listing.product?.productImageUrl,
@@ -81,26 +83,18 @@ export function ProductCard({
       data-listing-type={listing.listingType}
     >
       <div className="product-card__media">
-        {imageSource ? (
-          <Image
-            className="product-card__image"
-            src={imageSource}
-            alt={resolvedImageAlt}
-            width={imageDimensions.width}
-            height={imageDimensions.height}
-            sizes={imageSizes}
-            preload={preloadImage}
-            unoptimized={isRemoteImage(imageSource) && !isManagedProductImage(imageSource)}
-          />
+        {destination ? (
+          <OutboundLink className="product-card__media-link" href={destination.href} listingId={listing.id} aria-label={`${destination.label}: ${listing.displayName} (opens ${destination.domain} in a new tab)`}>
+            {imageSource ? (
+              <Image className="product-card__image" src={imageSource} alt={resolvedImageAlt} width={imageDimensions.width} height={imageDimensions.height} sizes={imageSizes} preload={preloadImage} unoptimized={isRemoteImage(imageSource) && !isManagedProductImage(imageSource)} />
+            ) : (
+              <span className="product-card__image-fallback" role="img" aria-label={`No image is available for ${listing.displayName}`}><strong aria-hidden="true">{fallbackInitials(listing.displayName)}</strong><span aria-hidden="true">Best Boli</span></span>
+            )}
+          </OutboundLink>
+        ) : imageSource ? (
+          <Image className="product-card__image" src={imageSource} alt={resolvedImageAlt} width={imageDimensions.width} height={imageDimensions.height} sizes={imageSizes} preload={preloadImage} unoptimized={isRemoteImage(imageSource) && !isManagedProductImage(imageSource)} />
         ) : (
-          <div
-            className="product-card__image-fallback"
-            role="img"
-            aria-label={`No image is available for ${listing.displayName}`}
-          >
-            <strong aria-hidden="true">{fallbackInitials(listing.displayName)}</strong>
-            <span aria-hidden="true">Best Boli</span>
-          </div>
+          <div className="product-card__image-fallback" role="img" aria-label={`No image is available for ${listing.displayName}`}><strong aria-hidden="true">{fallbackInitials(listing.displayName)}</strong><span aria-hidden="true">Best Boli</span></div>
         )}
         <span className="product-card__rank" aria-label={`Sponsored rank ${listing.rank}`}>
           #{listing.rank}
@@ -111,7 +105,7 @@ export function ProductCard({
         <div className="product-card__identity">
           <div className="product-card__title-row">
             <h3 className="product-card__title">
-              <Link href={resolvedDetailHref}>{listing.displayName}</Link>
+              {destination ? <OutboundLink href={destination.href} listingId={listing.id}>{listing.displayName}</OutboundLink> : <Link href={resolvedDetailHref}>{listing.displayName}</Link>}
             </h3>
             <VerifiedBadge verified={listing.verified} />
           </div>
@@ -125,6 +119,7 @@ export function ProductCard({
             )
           ) : null}
           <span className="product-card__taxonomy">{taxonomyLabel}</span>
+          {destination ? <span className="product-card__domain">{destination.domain} <span aria-hidden="true">↗</span></span> : null}
         </div>
 
         {variant === "visual" && listing.description ? (
@@ -134,7 +129,7 @@ export function ProductCard({
         <div className="product-card__metrics">
           <span className="product-card__sponsored-total">
             <strong>{formatMoney(amount)}</strong>
-            <small>{sponsoredAmountLabel}</small>
+            <small>{sponsoredAmountLabel === "sponsored" ? "sponsored total" : sponsoredAmountLabel}</small>
           </span>
           <span className="product-card__visits">
             <strong>{listing.clickCount.toLocaleString("en-IN")}</strong>
@@ -145,15 +140,17 @@ export function ProductCard({
         <SponsoredDisclosure compact />
 
         <div className="product-card__actions">
-          <Link className="product-card__view" href={resolvedDetailHref}>
-            View {listing.listingType === "product" ? "product" : "listing"}
-          </Link>
+          {destination ? (
+            <OutboundLink className="product-card__view" href={destination.href} listingId={listing.id} aria-label={`${destination.label}: ${listing.displayName} (opens ${destination.domain} in a new tab)`}>{destination.label} <span aria-hidden="true">↗</span></OutboundLink>
+          ) : (
+            <Link className="product-card__view" href={resolvedDetailHref}>Destination unavailable</Link>
+          )}
           <Link
             className="product-card__bid"
             href={resolvedBidHref}
-            aria-label={`Outbid ${listing.displayName}`}
+            aria-label={`${listing.rank === 1 ? "Challenge number one" : `Move above number ${listing.rank}`} with ${listing.displayName}`}
           >
-            Outbid
+            {listing.rank === 1 ? "Challenge #1" : `Move Above #${listing.rank}`}
           </Link>
         </div>
       </div>

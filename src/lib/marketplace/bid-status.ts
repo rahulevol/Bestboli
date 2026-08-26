@@ -9,28 +9,28 @@ export type BidStatusPresentation = {
 const statusPresentation: Record<PendingBidStatus, BidStatusPresentation> = {
   CREATED: {
     label: "Awaiting payment",
-    heading: "Your bid is ready for payment.",
-    message: "No payment has been submitted or credited, so the listing and leaderboard have not changed.",
+    heading: "Your move is ready.",
+    message: "Nothing has changed on the board until payment is completed.",
   },
   AWAITING_PAYMENT: {
     label: "Awaiting payment",
-    heading: "Complete secure Razorpay checkout.",
-    message: "UPI is available in Razorpay Checkout. No position is reserved until the server confirms capture.",
+    heading: "Confirm your move.",
+    message: "No position is reserved until payment is successfully completed.",
   },
   PAYMENT_SUBMITTED: {
     label: "Confirming payment",
-    heading: "Razorpay confirmation is in progress.",
-    message: "The server is checking the captured provider payment. No amount is credited from browser state alone.",
+    heading: "Your payment is being confirmed.",
+    message: "Nothing is added to the board until confirmation is complete.",
   },
   UNDER_REVIEW: {
-    label: "Reconciliation needed",
-    heading: "This payment needs provider reconciliation.",
-    message: "No ranking change has been made. Support can reconcile the signed provider record without asking you for payment proof.",
+    label: "Needs review",
+    heading: "This payment needs a closer look.",
+    message: "No ranking change has been made. Contact support before trying again.",
   },
   APPROVED: {
-    label: "Captured",
-    heading: "Your payment is confirmed.",
-    message: "The captured Razorpay payment was verified and credited exactly once. The rank reflects the current leaderboard.",
+    label: "Confirmed",
+    heading: "Your move is confirmed.",
+    message: "The position reflects the current leaderboard.",
   },
   REJECTED: {
     label: "Rejected",
@@ -60,14 +60,14 @@ export function getBidStatusPresentation(
     return {
       label: "Refund required",
       heading: "Payment recorded; refund required.",
-      message: `The captured payment was verified, but the placement became ineligible. ${creditMessage} The operator must complete the refund through Razorpay.`,
+      message: `The payment completed, but the placement became ineligible. ${creditMessage} The operator must complete the refund.`,
     };
   }
   if (status === "APPROVED" && !options.publiclyVisible) {
     return {
-      label: "Payment captured",
+      label: "Payment confirmed",
       heading: "Your payment is confirmed; publication is pending.",
-      message: "The verified amount was credited once, but this listing is not public until its content and active category placement are approved.",
+      message: "The amount was recorded once, but this listing is not public until its content and category placement are approved.",
     };
   }
   return statusPresentation[status];

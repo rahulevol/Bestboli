@@ -202,7 +202,7 @@ export function SubmitListingWizard({
   return (
     <section className={`submit-listing-wizard${className ? ` ${className}` : ""}`} aria-label="Submit a listing">
       <ol className="submit-listing-wizard__steps" aria-label="Submission progress">
-        {["Listing type", "Details", "Bid review"].map((label, index) => {
+        {["What are you promoting?", "Make it discoverable", "Choose your move"].map((label, index) => {
           const itemStep = (index + 1) as WizardStep;
           return (
             <li
@@ -220,7 +220,7 @@ export function SubmitListingWizard({
       <form className="submit-listing-wizard__form" onSubmit={submitListing} aria-busy={status === "uploading" || status === "submitting"}>
         {step === 1 ? (
           <fieldset className="submit-listing-wizard__type-step">
-            <legend ref={stepHeadingRef} tabIndex={-1}>What do you want to promote?</legend>
+            <legend ref={stepHeadingRef} tabIndex={-1}>01 — What are you promoting?</legend>
             <div className="submit-listing-wizard__type-grid">
               {listingTypeOptions.map((option) => (
                 <label key={option.value} className="submit-listing-wizard__type-option">
@@ -238,7 +238,7 @@ export function SubmitListingWizard({
             </div>
             <div className="submit-listing-wizard__navigation">
               <button className="submit-listing-wizard__primary-action" type="button" onClick={() => goToStep(2)}>
-                Continue to details
+                Build My Listing →
               </button>
             </div>
           </fieldset>
@@ -246,7 +246,7 @@ export function SubmitListingWizard({
 
         {step === 2 ? (
           <fieldset className="submit-listing-wizard__details-step">
-            <legend ref={stepHeadingRef} tabIndex={-1}>{selectedTypeLabel} details</legend>
+            <legend ref={stepHeadingRef} tabIndex={-1}>02 — Make it discoverable</legend>
             <div className="submit-listing-wizard__field-grid">
               <label className="submit-listing-wizard__field">
                 <span>{isProduct ? "Product name" : `${selectedTypeLabel} name`}</span>
@@ -346,7 +346,7 @@ export function SubmitListingWizard({
               {isProduct ? (
                 <>
                   <label className="submit-listing-wizard__field">
-                    <span>Optional price (INR)</span>
+                    <span>Optional price</span>
                     <input
                       type="number"
                       min="0"
@@ -363,7 +363,7 @@ export function SubmitListingWizard({
                   </label>
                   <label className="submit-listing-wizard__field">
                     <span>Optional Amazon</span>
-                    <input type="url" value={details.amazonUrl} onChange={(event) => updateDetail("amazonUrl", event.target.value)} placeholder="https://amazon.in/…" />
+                    <input type="url" value={details.amazonUrl} onChange={(event) => updateDetail("amazonUrl", event.target.value)} placeholder="https://amazon.com/…" />
                   </label>
                   <label className="submit-listing-wizard__field">
                     <span>Optional Flipkart</span>
@@ -392,14 +392,14 @@ export function SubmitListingWizard({
 
             <div className="submit-listing-wizard__navigation">
               <button className="submit-listing-wizard__secondary-action" type="button" onClick={() => goToStep(1)}>Back</button>
-              <button className="submit-listing-wizard__primary-action" type="button" onClick={reviewDetails}>Review bid</button>
+              <button className="submit-listing-wizard__primary-action" type="button" onClick={reviewDetails}>Choose My Position →</button>
             </div>
           </fieldset>
         ) : null}
 
         {step === 3 ? (
           <fieldset className="submit-listing-wizard__bid-step">
-            <legend ref={stepHeadingRef} tabIndex={-1}>Choose and review your bid</legend>
+            <legend ref={stepHeadingRef} tabIndex={-1}>03 — Choose your move · 04 — Review &amp; enter</legend>
             <div className="submit-listing-wizard__rank-targets" aria-label="Suggested bid targets">
               {rankTargets.map((target) => (
                 <button
@@ -416,7 +416,7 @@ export function SubmitListingWizard({
             </div>
 
             <label className="submit-listing-wizard__custom-bid">
-              <span>Custom bid target in whole INR</span>
+              <span>Custom sponsored target ({process.env.NEXT_PUBLIC_BID_CURRENCY || "INR"})</span>
               <input
                 type="number"
                 min={minimumBidInr}
@@ -433,11 +433,11 @@ export function SubmitListingWizard({
               <div><dt>Name</dt><dd>{details.displayName}</dd></div>
               <div><dt>Destination</dt><dd>{details.destination}</dd></div>
               <div><dt>Email</dt><dd>{details.submitterEmail}</dd></div>
-              <div><dt>Bid target</dt><dd>{targetIsValid ? formatWholeInr(targetAmountInr) : "Choose a valid amount"}</dd></div>
+              <div><dt>Your move</dt><dd>{targetIsValid ? formatWholeInr(targetAmountInr) : "Choose a valid amount"}</dd></div>
             </dl>
 
             <p className="submit-listing-wizard__rank-disclosure">
-              Rank may change before the server confirms Razorpay capture. No position is reserved, and ranking is recalculated only after verified payment confirmation.
+              The board can move before payment completes. No position is reserved until your move is confirmed.
             </p>
 
             {checkout ? (
@@ -446,13 +446,13 @@ export function SubmitListingWizard({
                 checkout={checkout}
                 autoOpen
                 buttonClassName="submit-listing-wizard__primary-action"
-                buttonLabel={`Pay ${formatMoney(checkout.amount)} securely`}
+                buttonLabel={`Make My Move · ${formatMoney(checkout.amount)}`}
               />
             ) : (
               <div className="submit-listing-wizard__navigation">
                 <button className="submit-listing-wizard__secondary-action" type="button" onClick={() => goToStep(2)} disabled={status === "uploading" || status === "submitting"}>Back</button>
                 <button className="submit-listing-wizard__primary-action" type="submit" disabled={!targetIsValid || status === "uploading" || status === "submitting"}>
-                  {status === "uploading" ? "Uploading image…" : status === "submitting" ? "Creating checkout…" : `Continue to secure checkout · ${formatWholeInr(targetAmountInr)}`}
+                  {status === "uploading" ? "Uploading image…" : status === "submitting" ? "Preparing your move…" : `Enter the Board · ${formatWholeInr(targetAmountInr)}`}
                 </button>
               </div>
             )}

@@ -56,12 +56,12 @@ export function BoostListingForm({ listingSlug, listingName, currentRank, curren
   return (
     <form className="boost-listing-form" onSubmit={submit} aria-busy={busy}>
       <div className="boost-listing-form__current"><div><span>Current sponsored total</span><strong>{formatMoney(unitsToMinor(currentTotalInr))}</strong></div><div><span>Current overall rank</span><strong>{currentRank ? `#${currentRank}` : "—"}</strong></div></div>
-      <fieldset disabled={busy || Boolean(checkout)}><legend>Choose a new sponsored target</legend><p>Select the cumulative total you want {listingName} to reach. You pay only the difference from its current captured total.</p><div className="boost-listing-form__targets">{targets.map((target) => <button key={`${target.label}-${target.amountInr}`} type="button" onClick={() => setTargetInr(String(target.amountInr))}><span>{target.label}</span><strong>{formatMoney(unitsToMinor(target.amountInr))}</strong></button>)}</div>
+      <fieldset disabled={busy || Boolean(checkout)}><legend>Choose your next move</legend><p>Select the sponsored total you want {listingName} to reach. You pay only the difference from its current total.</p><div className="boost-listing-form__targets">{targets.map((target) => <button key={`${target.label}-${target.amountInr}`} type="button" onClick={() => setTargetInr(String(target.amountInr))}><span>{target.label}</span><strong>{formatMoney(unitsToMinor(target.amountInr))}</strong></button>)}</div>
         <label className="boost-listing-form__target"><span>Custom cumulative target in INR</span><input value={targetInr} onChange={(event) => setTargetInr(event.target.value)} type="number" min={minimumTargetInr} step="1" inputMode="numeric" required /></label>
-        <div className="boost-listing-form__payable"><span>Exact amount due</span><strong>{checkout ? formatMoney(checkout.amount) : valid ? formatMoney(unitsToMinor(payable)) : "—"}</strong><small>Calculated again by the server from the latest captured total.</small></div>
+        <div className="boost-listing-form__payable"><span>Amount due</span><strong>{checkout ? formatMoney(checkout.amount) : valid ? formatMoney(unitsToMinor(payable)) : "—"}</strong><small>Always based on the latest sponsored total.</small></div>
         <div className="boost-listing-form__contact"><label><span>Email</span><input name="email" type="email" autoComplete="email" required /></label><label><span>Phone (optional)</span><input name="phone" type="tel" autoComplete="tel" /></label></div>
-        <p className="boost-listing-form__warning">Rank is estimated and may move before the server confirms Razorpay capture. No position is reserved before verified payment confirmation.</p>
-        {!checkout ? <button className="boost-listing-form__submit" type="submit" disabled={!valid || busy}>{busy ? "Preparing checkout…" : `Continue to secure checkout · ${valid ? formatMoney(unitsToMinor(payable)) : ""}`}</button> : null}
+        <p className="boost-listing-form__warning">The board can move before payment completes. No position is reserved until your move is confirmed.</p>
+        {!checkout ? <button className="boost-listing-form__submit" type="submit" disabled={!valid || busy}>{busy ? "Preparing your move…" : `Make My Move · ${valid ? formatMoney(unitsToMinor(payable)) : ""}`}</button> : null}
       </fieldset>
       {checkout ? (
         <RazorpayBidCheckout
@@ -69,7 +69,7 @@ export function BoostListingForm({ listingSlug, listingName, currentRank, curren
           checkout={checkout}
           autoOpen
           buttonClassName="boost-listing-form__submit"
-          buttonLabel={`Pay ${formatMoney(checkout.amount)} securely`}
+          buttonLabel={`Make My Move · ${formatMoney(checkout.amount)}`}
         />
       ) : null}
       {message ? <p className="boost-listing-form__message" role={busy ? "status" : "alert"}>{message}</p> : null}

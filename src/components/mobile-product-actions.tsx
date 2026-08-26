@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { OutboundLink } from "@/components/outbound-link";
 
 export interface MobileProductActionsProps {
   productName: string;
+  listingId: string;
   visitHref: string;
   bidHref: string;
   visitLabel?: string;
@@ -11,6 +13,7 @@ export interface MobileProductActionsProps {
 
 export function MobileProductActions({
   productName,
+  listingId,
   visitHref,
   bidHref,
   visitLabel = "Visit product",
@@ -22,14 +25,14 @@ export function MobileProductActions({
       className={`mobile-product-actions${className ? ` ${className}` : ""}`}
       aria-label={`Actions for ${productName}`}
     >
-      <a
+      <OutboundLink
         className="mobile-product-actions__visit"
         href={visitHref}
-        rel="sponsored nofollow noopener noreferrer"
+        listingId={listingId}
         aria-label={`${visitLabel}: ${productName}`}
       >
         {visitLabel}
-      </a>
+      </OutboundLink>
       <Link
         className="mobile-product-actions__bid"
         href={bidHref}

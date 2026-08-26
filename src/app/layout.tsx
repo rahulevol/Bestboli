@@ -13,11 +13,11 @@ const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono"
 
 export const metadata: Metadata = {
   metadataBase: appUrl(),
-  title: { default: `${brand.name} — Verified spend decides the rank`, template: `%s · ${brand.name}` },
+  title: { default: `${brand.name} — Where Products Compete for Attention`, template: `%s · ${brand.name}` },
   description: brand.description,
   applicationName: brand.name,
   alternates: { canonical: "/" },
-  openGraph: { type: "website", siteName: brand.name, title: `${brand.name} — Verified spend decides the rank`, description: brand.description, url: "/" },
+  openGraph: { type: "website", siteName: brand.name, title: `${brand.name} — Where Products Compete for Attention`, description: brand.description, url: "/", locale: "en" },
   twitter: { card: "summary_large_image", title: brand.name, description: brand.description },
 };
 

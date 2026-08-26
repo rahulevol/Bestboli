@@ -11,7 +11,7 @@ type JsonRecord = Record<string, unknown>;
 
 export const metadata: Metadata = {
   title: "Payment status",
-  description: "Check the server-verified status of a Best Boli sponsored-placement payment.",
+  description: "Check the status of a Best Boli sponsored move.",
   robots: { index: false, follow: false },
 };
 
@@ -33,35 +33,35 @@ function safeNumber(value: unknown): number | null {
 function statusCopy(status: string, publiclyVisible: boolean, requiresRefund: boolean) {
   if (status === "captured" || status === "approved") {
     if (requiresRefund) return {
-      label: "Captured · refund required",
+      label: "Refund required",
       heading: "Payment confirmed; placement ineligible.",
-      message: "The captured payment is retained in the provider ledger but receives no published rank while a Razorpay refund is required.",
+      message: "This payment is being returned and does not receive a published position.",
     };
     if (!publiclyVisible) return {
       label: "Payment confirmed",
       heading: "Publication is still pending.",
-      message: "Razorpay capture is verified. The listing stays private until its independent content-moderation and eligibility checks are complete.",
+      message: "The listing stays private until its content and eligibility review is complete.",
     };
     return {
-      label: "Captured",
-      heading: "Payment confirmed.",
-      message: "The server verified Razorpay capture and applied the eligible sponsored placement exactly once.",
+      label: "Confirmed",
+      heading: "Your move is confirmed.",
+      message: "The eligible sponsored position was applied once.",
     };
   }
   if (status === "refunded") return {
     label: "Refunded",
     heading: "The payment was refunded.",
-    message: "The verified provider refund has been reconciled and no longer contributes to sponsored rank.",
+    message: "The refunded amount no longer contributes to sponsored rank.",
   };
   if (["failed", "rejected", "expired"].includes(status)) return {
-    label: status === "expired" ? "Expired" : "Not captured",
-    heading: "This payment did not change rank.",
-    message: "No captured provider payment was applied to the sponsored total. Create a fresh server-priced checkout to try again.",
+    label: status === "expired" ? "Expired" : "Not completed",
+    heading: "That move didn’t go through.",
+    message: "Nothing changed on the leaderboard. Prepare a fresh move to try again.",
   };
   return {
     label: "Awaiting confirmation",
     heading: "Complete secure checkout.",
-    message: "No position is reserved. Rank changes only after the server verifies a captured Razorpay payment.",
+    message: "No position is reserved. Rank changes only after payment is successfully completed.",
   };
 }
 
@@ -125,11 +125,11 @@ export default async function BidStatusPage({ params }: Props) {
 
       {captured ? (
         <section className="bid-status-page__approved" aria-labelledby="confirmed-placement-heading">
-          <h2 id="confirmed-placement-heading">{requiresRefund ? "Captured payment awaiting refund" : publiclyVisible ? "Confirmed placement" : "Confirmed payment"}</h2>
+          <h2 id="confirmed-placement-heading">{requiresRefund ? "Payment awaiting refund" : publiclyVisible ? "Position updated" : "Payment confirmed"}</h2>
           <div className="bid-status-page__confirmed-grid">
             <div><span>Listing</span><strong>{listingName}</strong></div>
-            <div><span>Amount captured</span><strong>{formatMoney(amount)}</strong></div>
-            <div><span>Confirmed</span><strong>{capturedAt ? new Date(capturedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }) : "Recorded by server"}</strong></div>
+            <div><span>Amount</span><strong>{formatMoney(amount)}</strong></div>
+            <div><span>Confirmed</span><strong>{capturedAt ? new Date(capturedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }) : "Confirmed"}</strong></div>
             <div><span>New sponsored total</span><strong>{newTotal !== null ? formatMoney(newTotal) : "Updating"}</strong></div>
             {publishedRank ? <div><span>Overall rank</span><strong>#{overallRank.toLocaleString("en-IN")}</strong></div> : null}
             {publishedRank && categoryRank !== null && categoryRank > 0 ? <div><span>Category rank</span><strong>#{categoryRank.toLocaleString("en-IN")}</strong></div> : null}
@@ -138,28 +138,28 @@ export default async function BidStatusPage({ params }: Props) {
           {!publishedRank ? (
             <p className="bid-status-page__publication-note">
               {requiresRefund
-                ? "This capture is not eligible for ranking and is marked for a provider refund."
+                ? "This payment is being returned and does not affect the board."
                 : rankingCredited === false
-                  ? "This capture was not credited to rank. Follow the provider reconciliation state before taking further action."
+                  ? "This payment did not change the board. Follow its status before taking further action."
                   : moderationStatus !== "approved"
                     ? "Content moderation is still pending, so the listing and its rank remain private."
-                    : "The server has not published a rank for this placement yet."}
+                    : "A rank has not been published for this placement yet."}
             </p>
           ) : null}
 
           <div className="product-actions">
             {publiclyVisible && listingHref ? <Link className="primary-link" href={listingHref}>View {listingType === "product" ? "product" : "listing"}</Link> : null}
             {publiclyVisible && listingHref ? <ShareButton title={`${listingName} on ${brand.name}`} url={listingHref} /> : null}
-            <Link className="secondary-button" href="/submit">Bid again</Link>
+            <Link className="secondary-button" href="/submit">Make Another Move</Link>
           </div>
         </section>
       ) : null}
 
       {!captured && !["failed", "rejected", "expired", "refunded"].includes(status) && pendingBidId ? (
-        <Link className="primary-link bid-status-page__payment-link" href={`/payment/${encodeURIComponent(pendingBidId)}`}>Open secure checkout</Link>
+        <Link className="primary-link bid-status-page__payment-link" href={`/payment/${encodeURIComponent(pendingBidId)}`}>Confirm This Move</Link>
       ) : null}
 
-      {!captured ? <Link className="secondary-button bid-status-page__home-link" href="/">Return to the marketplace</Link> : null}
+      {!captured ? <Link className="secondary-button bid-status-page__home-link" href="/">Back to the Board</Link> : null}
     </div>
   );
 }

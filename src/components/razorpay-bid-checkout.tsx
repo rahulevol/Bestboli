@@ -236,7 +236,7 @@ export function RazorpayBidCheckout({
       ? "Simulated test checkout is ready."
       : checkout.isTest
         ? "Loading Razorpay Test Checkout…"
-        : "Loading secure Razorpay checkout…",
+        : "Loading secure checkout…",
   );
   const [confirmedStatus, setConfirmedStatus] = useState<RazorpayPaymentStatus | null>(null);
   const autoOpenedRef = useRef(false);
@@ -268,7 +268,7 @@ export function RazorpayBidCheckout({
         if (response.ok && payload.status === "captured") {
           setPhase("captured");
           setConfirmedStatus(payload);
-          setMessage("Payment captured and verified. Publication and rank now follow the server-confirmed eligibility and moderation state shown below.");
+          setMessage("Your payment is confirmed. Publication and position are shown below.");
           if (!captureReportedRef.current) {
             captureReportedRef.current = true;
             onCapturedRef.current?.(payload);
@@ -282,7 +282,7 @@ export function RazorpayBidCheckout({
         }
         if (response.ok && payload.status === "failed") {
           setPhase("failed");
-          setMessage("Razorpay did not capture this payment. Your sponsored total and rank have not changed.");
+          setMessage("That payment did not complete. Your sponsored total and position have not changed.");
           return;
         }
       } catch (error) {
@@ -300,7 +300,7 @@ export function RazorpayBidCheckout({
 
     if (!controller.signal.aborted) {
       setPhase("delayed");
-      setMessage("Razorpay returned payment details, but server confirmation is taking longer than usual. Check the payment status before trying again.");
+      setMessage("Payment confirmation is taking longer than usual. Check the payment status before trying again.");
     }
   }, [checkout.paymentId]);
 
@@ -308,7 +308,7 @@ export function RazorpayBidCheckout({
     checkoutSucceededRef.current = true;
     trackCheckoutEvent("payment_completed_client", checkout.listing.id);
     setPhase("confirming");
-    setMessage("Payment received by Razorpay. Verifying the signature and captured status…");
+    setMessage("Payment received. Confirming your move…");
 
     try {
       const response = await fetch("/api/payments/verify", {
@@ -320,10 +320,10 @@ export function RazorpayBidCheckout({
       if (!response.ok) {
         setMessage(typeof payload.error === "string"
           ? `${payload.error} No rank change will occur unless the server independently confirms capture.`
-          : "Payment verification is delayed. No rank change will occur unless the server independently confirms capture.");
+          : "Payment confirmation is delayed. Nothing will change on the board until it completes.");
       }
     } catch {
-      setMessage("Razorpay accepted the checkout response, but server verification is delayed. It is safe to wait or use the payment-status link.");
+      setMessage("Payment confirmation is delayed. It is safe to wait or use the payment-status link.");
     }
 
     await pollStatus();
@@ -354,14 +354,14 @@ export function RazorpayBidCheckout({
 
     if (!scriptReady || !window.Razorpay) {
       setPhase("error");
-      setMessage("Secure Razorpay checkout is still loading. Please try again in a moment.");
+      setMessage("Secure checkout is still loading. Please try again in a moment.");
       return;
     }
 
     setPhase("opening");
     setMessage(checkout.isTest
       ? "Razorpay Test Checkout is open. Use only Razorpay's sandbox prompts; no real UPI payee or money transfer is involved."
-      : "Secure checkout is open. UPI Intent or QR is shown first, with other Razorpay methods available.");
+      : "Secure checkout is open. Choose any available payment method.");
     const razorpay = new window.Razorpay({
       key: checkout.keyId,
       order_id: checkout.orderId,
@@ -376,7 +376,7 @@ export function RazorpayBidCheckout({
         ondismiss: () => {
           if (checkoutSucceededRef.current) return;
           setPhase("cancelled");
-          setMessage("Checkout was closed. No sponsored total or rank changes unless Razorpay later confirms a captured payment.");
+          setMessage("Checkout was closed. Nothing changed on the board.");
         },
       },
       config: {
@@ -387,7 +387,7 @@ export function RazorpayBidCheckout({
     razorpay.on("payment.failed", () => {
       trackCheckoutEvent("payment_failed", checkout.listing.id);
       setPhase("failed");
-      setMessage("Checkout did not confirm a captured payment. Your sponsored total and rank have not changed; you can safely retry.");
+      setMessage("That move didn’t go through. Nothing changed on the board, and you can safely retry.");
     });
     razorpay.open();
     trackCheckoutEvent("razorpay_checkout_opened", checkout.listing.id);
@@ -418,8 +418,8 @@ export function RazorpayBidCheckout({
     && Number.isSafeInteger(overallRank)
     && Number(overallRank) > 0;
   const capturedAt = confirmedStatus?.capturedAt
-    ? new Date(confirmedStatus.capturedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" })
-    : "Recorded by the server";
+    ? new Date(confirmedStatus.capturedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })
+    : "Confirmed";
 
   return (
     <section className={`razorpay-bid-checkout${className ? ` ${className}` : ""}`} aria-label="Secure Razorpay payment">
@@ -472,7 +472,7 @@ export function RazorpayBidCheckout({
       {phase === "captured" && confirmedStatus ? (
         <section className="razorpay-bid-checkout__confirmation" aria-label="Confirmed payment and placement">
           <div><span>Listing</span><strong>{confirmedStatus.listingName || checkout.listing.displayName}</strong></div>
-          <div><span>Amount captured</span><strong>{formatMoney(Number.isSafeInteger(confirmedStatus.amount) ? confirmedStatus.amount! : checkout.amount)}</strong></div>
+          <div><span>Amount</span><strong>{formatMoney(Number.isSafeInteger(confirmedStatus.amount) ? confirmedStatus.amount! : checkout.amount)}</strong></div>
           <div><span>Confirmed</span><strong>{capturedAt}</strong></div>
           <div><span>New sponsored total</span><strong>{Number.isSafeInteger(confirmedStatus.newTotal) ? formatMoney(confirmedStatus.newTotal!) : "Updating"}</strong></div>
           {showsPublishedRank ? <div><span>Overall rank</span><strong>#{overallRank!.toLocaleString("en-IN")}</strong></div> : null}
@@ -480,12 +480,12 @@ export function RazorpayBidCheckout({
           {!showsPublishedRank ? (
             <p className="razorpay-bid-checkout__publication-note">
               {confirmedStatus.requiresRefund
-                ? "The payment was captured but the placement is ineligible. It has no published rank and is marked for a provider refund."
+                ? "This placement is ineligible. It has no published position and the payment is being returned."
                 : confirmedStatus.rankingCredited === false
-                  ? "The payment was captured but was not credited to rank. Follow the payment status for the reconciliation outcome."
+                  ? "This payment did not change the board. Follow the payment status before trying again."
                   : confirmedStatus.moderationStatus && confirmedStatus.moderationStatus !== "approved"
                     ? "Payment is confirmed. The listing remains private until content moderation is approved, so no public rank is shown yet."
-                    : "Payment is confirmed, but the server has not published a rank for this placement yet."}
+                    : "Payment is confirmed, but a position has not been published yet."}
             </p>
           ) : null}
         </section>

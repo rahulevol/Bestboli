@@ -5,8 +5,13 @@ export function Footer() {
   return (
     <footer className="site-footer">
       <div className="shell footer-inner">
-        <div><strong>{brand.name}</strong><p>India-first sponsored discovery. Verified promotional spend decides rank.</p></div>
-        <nav aria-label="Footer navigation"><Link href="/about">About</Link><Link href="/rules">How it works</Link><Link href="/terms">Terms</Link><Link href="/privacy">Privacy</Link><Link href="/refunds">Refunds</Link></nav>
+        <div className="footer-brand"><strong>{brand.name}</strong><p>An open board for sponsored discovery.</p><small>Attention moves fast. The board keeps score.</small></div>
+        <nav aria-label="Footer navigation">
+          <div><strong>Explore</strong><Link href="/discover">Discover</Link><Link href="/categories">Categories</Link><Link href="/#leaderboard-title">Top Rankings</Link><Link href="/rules">How It Works</Link></div>
+          <div><strong>Promote</strong><Link href="/submit">Enter the Board</Link></div>
+          <div><strong>Support</strong><Link href="/support">Contact</Link><Link href="/support#report-listing">Report Listing</Link></div>
+          <div><strong>Legal</strong><Link href="/terms">Terms</Link><Link href="/privacy">Privacy</Link><Link href="/refunds">Refunds</Link></div>
+        </nav>
       </div>
     </footer>
   );

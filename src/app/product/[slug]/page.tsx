@@ -3,13 +3,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MarketplaceViewTracker } from "@/components/marketplace-view-tracker";
 import { MobileProductActions } from "@/components/mobile-product-actions";
+import { OutboundLink } from "@/components/outbound-link";
 import { ProductGallery } from "@/components/product-gallery";
+import { ReportListing } from "@/components/report-listing";
 import { ShareButton } from "@/components/share-button";
 import { SponsoredDisclosure } from "@/components/sponsored-disclosure";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { appUrl, brand } from "@/config/brand";
 import { getListingBySlug, getListingStats } from "@/lib/data/public-repository";
-import { formatMoney } from "@/lib/money";
+import { getListingDestination } from "@/lib/listing-destination";
+import { formatCurrency, formatMoney } from "@/lib/money";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -56,6 +59,7 @@ export default async function ProductPage({ params }: Props) {
   const displayBrand = listing.brand?.name || product?.brandName;
   const primaryImage = listing.primaryImageUrl || product?.productImageUrl || listing.brand?.logoUrl || listing.faviconUrl;
   const destinationLinks = publicDestinationLinks(listing);
+  const destination = getListingDestination(listing);
   const healthCategory = ["health-nutrition", "health-fitness-wellness", "skincare-beauty"].includes(listing.category.slug);
   const canonicalUrl = new URL(`/product/${listing.slug}`, appUrl()).toString();
   const jsonLd = isProduct ? {
@@ -68,7 +72,7 @@ export default async function ProductPage({ params }: Props) {
     category: listing.subcategory?.name || listing.category.name,
     url: canonicalUrl,
     offers: product?.price !== null && product?.price !== undefined && product.productUrl ? {
-      "@type": "Offer", priceCurrency: "INR", price: (product.discountedPrice ?? product.price) / 100,
+      "@type": "Offer", priceCurrency: product.currency, price: (product.discountedPrice ?? product.price) / 100,
       url: product.productUrl, availability: product.availabilityStatus ? `https://schema.org/${product.availabilityStatus}` : undefined,
     } : undefined,
   } : null;
@@ -86,9 +90,10 @@ export default async function ProductPage({ params }: Props) {
           <div className="product-detail-title"><h1>{listing.displayName}</h1><VerifiedBadge verified={listing.verified} /></div>
           {displayBrand ? listing.brand?.slug ? <Link className="product-detail-brand" href={`/brand/${listing.brand.slug}`}>by {displayBrand}</Link> : <p className="product-detail-brand">by {displayBrand}</p> : null}
           <p className="product-detail-description">{listing.description || "The promoter has not added a short description."}</p>
-          {product?.price !== null && product?.price !== undefined ? <div className="product-price"><span>Listed product price</span><strong>{formatMoney(product.discountedPrice ?? product.price)}</strong>{product.discountedPrice !== null && product.discountedPrice !== undefined ? <del>{formatMoney(product.price)}</del> : null}<small>Price is supplied by the promoter. Purchase happens on the external destination.</small></div> : null}
-          <div className="product-detail-actions"><a className="primary-link" href={`/go/${listing.slug}`} rel="sponsored nofollow noopener noreferrer">Visit {isProduct ? "product" : "listing"} ↗</a><Link className="secondary-button" href={`/submit?listing=${encodeURIComponent(listing.slug)}`}>Outbid</Link><ShareButton title={`${listing.displayName} on ${brand.name}`} url={`/product/${listing.slug}`} /></div>
-          <SponsoredDisclosure message="This position reflects verified promotional spend. It is not a quality, safety or editorial endorsement." />
+          {product?.price !== null && product?.price !== undefined ? <div className="product-price"><span>Price</span><strong>{formatCurrency(product.discountedPrice ?? product.price, product.currency)}</strong>{product.discountedPrice !== null && product.discountedPrice !== undefined ? <del>{formatCurrency(product.price, product.currency)}</del> : null}<small>Supplied by the promoter. Purchase happens on the external destination.</small></div> : null}
+          <div className="product-detail-actions">{destination ? <OutboundLink className="primary-link" href={destination.href} listingId={listing.id}>{destination.label} ↗</OutboundLink> : <span className="destination-unavailable">Destination currently unavailable</span>}<Link className="secondary-button" href={`/submit?listing=${encodeURIComponent(listing.slug)}`}>{stats.overallRank === 1 ? "Challenge #1" : "Move Up the Board"}</Link><ShareButton title={`${listing.displayName} on ${brand.name}`} url={`/product/${listing.slug}`} /></div>
+          {destination ? <p className="external-destination-note">Opens {destination.domain} in a new tab ↗</p> : null}
+          <SponsoredDisclosure />
         </div>
       </section>
 
@@ -98,19 +103,19 @@ export default async function ProductPage({ params }: Props) {
           <div><span>Overall rank</span><strong>{stats.overallRank ? `#${stats.overallRank}` : "—"}</strong><small>of {stats.totalEntries.toLocaleString("en-IN")}</small></div>
           <div><span>Category rank</span><strong>{stats.categoryRank ? `#${stats.categoryRank}` : "—"}</strong><small>of {stats.totalInCategory.toLocaleString("en-IN")}</small></div>
           <div><span>Subcategory rank</span><strong>{stats.subcategoryRank ? `#${stats.subcategoryRank}` : "—"}</strong><small>{listing.subcategory ? `of ${stats.totalInSubcategory.toLocaleString("en-IN")}` : "Not categorised"}</small></div>
-          <div><span>Total sponsored</span><strong>{formatMoney(listing.allTimeTotal)}</strong><small>Verified captures only</small></div>
-          <div><span>Top today</span><strong>{formatMoney(listing.todayTotal)}</strong><small>India business day</small></div>
-          <div><span>Outbound visits</span><strong>{listing.clickCount.toLocaleString("en-IN")}</strong><small>{listing.lastBidAt ? `Last bid ${new Date(listing.lastBidAt).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}` : "No captured bid yet"}</small></div>
+          <div><span>Sponsored total</span><strong>{formatMoney(listing.allTimeTotal)}</strong><small>Completed moves</small></div>
+          <div><span>Top today</span><strong>{formatMoney(listing.todayTotal)}</strong><small>UTC daily cycle</small></div>
+          <div><span>Outbound visits</span><strong>{listing.clickCount.toLocaleString()}</strong><small>{listing.lastBidAt ? `Last move ${new Date(listing.lastBidAt).toLocaleDateString()}` : "No completed move yet"}</small></div>
         </div>
       </section>
 
       <div className="product-information-grid">
-        <section aria-labelledby="about-product-title"><span className="eyebrow">Promoter supplied</span><h2 id="about-product-title">About {listing.displayName}</h2><p>{product?.longDescription || listing.description || "No additional product information has been supplied."}</p>{product?.location ? <p><strong>Location:</strong> {product.location}</p> : null}{isProduct ? <p><strong>Ships in India:</strong> {product?.shippingIndia ? "Yes" : "Not specified"}</p> : null}</section>
-        <section aria-labelledby="destination-links-title"><span className="eyebrow">Continue elsewhere</span><h2 id="destination-links-title">Product destinations</h2>{destinationLinks.length ? <div className="destination-link-list">{destinationLinks.map((destination) => <a key={destination.href} href={destination.href} rel="sponsored nofollow noopener noreferrer">{destination.label}<span aria-hidden="true">↗</span></a>)}</div> : <p>The main visit button opens the promoter&apos;s selected destination.</p>}<small>{brand.name} does not process product purchases, inventory, shipping or returns.</small></section>
+        <section aria-labelledby="about-product-title"><span className="eyebrow">Promoter supplied</span><h2 id="about-product-title">About {listing.displayName}</h2><p>{product?.longDescription || listing.description || "No additional product information has been supplied."}</p>{product?.location ? <p><strong>Location:</strong> {product.location}</p> : null}</section>
+        <section aria-labelledby="destination-links-title"><span className="eyebrow">Continue elsewhere</span><h2 id="destination-links-title">External destinations</h2>{destinationLinks.length ? <div className="destination-link-list">{destinationLinks.map((link) => <OutboundLink key={link.href} href={link.href} listingId={listing.id}>{link.label}<span aria-hidden="true">↗</span></OutboundLink>)}</div> : <p>This destination is currently unavailable. We&apos;ve kept you on Best Boli instead of sending you somewhere broken.</p>}<small>{brand.name} does not process product purchases, inventory, shipping or returns.</small><ReportListing listingId={listing.id} listingName={listing.displayName} /></section>
       </div>
 
       {healthCategory ? <aside className="health-disclaimer" aria-label="Health product disclaimer"><strong>Health product information</strong><p>{brand.healthDisclaimer} Sponsored rank is not proof of efficacy or safety.</p></aside> : null}
-      <MobileProductActions productName={listing.displayName} visitHref={`/go/${listing.slug}`} bidHref={`/submit?listing=${encodeURIComponent(listing.slug)}`} visitLabel={isProduct ? "Visit product" : "Visit listing"} />
+      {destination ? <MobileProductActions productName={listing.displayName} listingId={listing.id} visitHref={destination.href} bidHref={`/submit?listing=${encodeURIComponent(listing.slug)}`} visitLabel={`${destination.label} ↗`} bidLabel={stats.overallRank === 1 ? "Challenge #1" : "Move Up"} /> : null}
     </div>
   );
 }

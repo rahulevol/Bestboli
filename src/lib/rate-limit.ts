@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { isIP } from "node:net";
 import { redisConfigured, redisPipeline } from "@/lib/redis";
 
-type LimitName = "preview" | "checkout" | "upload" | "payment-order" | "payment-verify" | "payment-status" | "presence" | "click" | "admin";
+type LimitName = "preview" | "checkout" | "upload" | "payment-order" | "payment-verify" | "payment-status" | "presence" | "click" | "report" | "admin";
 type RateLimitPolicy = { limit: number; window: number; distributedInProduction?: boolean };
 const policies: Record<LimitName, RateLimitPolicy> = {
   preview: { limit: 12, window: 60, distributedInProduction: true },
@@ -13,6 +13,7 @@ const policies: Record<LimitName, RateLimitPolicy> = {
   "payment-status": { limit: 60, window: 60, distributedInProduction: true },
   presence: { limit: 20, window: 60 },
   click: { limit: 180, window: 60 },
+  report: { limit: 5, window: 3_600, distributedInProduction: true },
   admin: { limit: 30, window: 60, distributedInProduction: true },
 };
 const localCounters = new Map<string, { count: number; expires: number }>();

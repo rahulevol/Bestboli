@@ -3,16 +3,16 @@ import type { Category, Subcategory } from "@/types/domain";
 type CategorySeed = readonly [slug: string, name: string, description: string, icon: string];
 
 const marketplaceCategoryEntries: readonly CategorySeed[] = [
-  ["books", "Books", "Sponsored discovery for books across Indian readers and genres.", "book-open"],
+  ["books", "Books", "Books competing for readers across genres, formats and ideas.", "book-open"],
   ["skincare-beauty", "Skincare & Beauty", "Beauty, grooming, skincare, and personal-care products.", "sparkles"],
   ["health-nutrition", "Health & Nutrition", "Wellness, nutrition, sports, and healthy-living products.", "heart-pulse"],
   ["fashion-clothing", "Fashion & Clothing", "Clothing, footwear, jewellery, and personal style.", "shirt"],
-  ["food-beverages", "Food & Beverages", "Packaged food, drinks, snacks, and Indian pantry brands.", "utensils"],
+  ["food-beverages", "Food & Beverages", "Food, drinks, snacks and emerging consumer brands.", "utensils"],
   ["electronics", "Electronics", "Personal technology, accessories, gaming, and smart-home products.", "smartphone"],
   ["home-lifestyle", "Home & Lifestyle", "Furniture, decor, kitchen, storage, and everyday living.", "house"],
   ["apps-software", "Apps & Software", "Apps, SaaS, AI tools, and software for work and life.", "blocks"],
   ["services", "Services", "Agencies, consultants, freelancers, coaching, and professional services.", "briefcase"],
-  ["startups-brands", "Startups & Brands", "Indian companies and brands competing for discovery.", "building"],
+  ["startups-brands", "Startups & Brands", "Companies and independent brands competing for discovery.", "building"],
 ] as const;
 
 const legacyCategoryEntries: readonly CategorySeed[] = [
@@ -59,11 +59,11 @@ export const categories: Category[] = [...marketplaceCategoryEntries, ...legacyC
 export const marketplaceCategories = categories.slice(0, marketplaceCategoryEntries.length);
 
 const subcategoryNames: Record<string, readonly string[]> = {
-  books: ["Fiction", "Non-Fiction", "Business", "Entrepreneurship", "Personal Finance", "Self Help", "Psychology", "Biography", "Romance", "Thriller", "Fantasy", "Science Fiction", "Academic", "Children's Books", "Comics & Graphic Novels", "Indian Literature", "Other Books"],
+  books: ["Fiction", "Non-Fiction", "Business", "Entrepreneurship", "Personal Finance", "Self Help", "Psychology", "Biography", "Romance", "Thriller", "Fantasy", "Science Fiction", "Academic", "Children's Books", "Comics & Graphic Novels", "Regional Literature", "Other Books"],
   "skincare-beauty": ["Face Wash & Cleansers", "Serums", "Moisturisers", "Sunscreen", "Acne Care", "Anti-Ageing", "Lip Care", "Body Care", "Hair Care", "Men's Grooming", "Makeup", "Ayurvedic Beauty", "Organic & Natural", "Dermatology", "Beauty Tools", "Other Beauty"],
   "health-nutrition": ["Protein", "Vitamins", "Minerals", "Sports Nutrition", "Healthy Snacks", "Weight Management", "Protein Bars", "Energy Drinks", "Electrolytes", "Superfoods", "Ayurvedic Wellness", "Herbal Supplements", "Digestive Health", "Women's Health", "Men's Health", "Fitness Accessories", "Other Health & Nutrition"],
   "fashion-clothing": ["Men's Clothing", "Women's Clothing", "Ethnic Wear", "Western Wear", "Streetwear", "Activewear", "Footwear", "Accessories", "Jewellery", "Bags", "Watches", "Sunglasses", "Kids Fashion", "Sustainable Fashion", "Designer Brands", "Other Fashion"],
-  "food-beverages": ["Snacks", "Healthy Snacks", "Beverages", "Coffee", "Tea", "Packaged Foods", "Organic Foods", "Spices", "Indian Sweets", "Bakery", "Ready to Eat", "Gourmet Food", "Other Food"],
+  "food-beverages": ["Snacks", "Healthy Snacks", "Beverages", "Coffee", "Tea", "Packaged Foods", "Organic Foods", "Spices", "Traditional Sweets", "Bakery", "Ready to Eat", "Gourmet Food", "Other Food"],
   electronics: ["Smartphones", "Laptops", "Audio", "Smartwatches", "Accessories", "Gaming", "Cameras", "Home Electronics", "Smart Home", "Other Electronics"],
   "home-lifestyle": ["Home Decor", "Furniture", "Kitchen", "Bedding", "Lighting", "Storage", "Gardening", "Lifestyle Accessories", "Other Home"],
   "apps-software": ["AI Tools", "Productivity", "Finance", "Marketing", "Design", "Developer Tools", "Education", "Health", "Social Media", "Business Software", "SaaS", "Other Software"],
@@ -84,7 +84,7 @@ export const subcategories: Subcategory[] = Object.entries(subcategoryNames).fla
       categoryId: category.id,
       slug,
       name,
-      description: `${name} listings ranked by verified promotional spend.`,
+      description: `${name} listings competing on the sponsored board.`,
       displayOrder: index + 1,
       active: true,
       createdAt: "2026-01-01T00:00:00.000Z",

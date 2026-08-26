@@ -12,7 +12,8 @@ describe("public bid status truthfulness", () => {
     expect(presentation.label).toBe("Refund required");
     expect(presentation.heading).toBe("Payment recorded; refund required.");
     expect(presentation.message).toContain("No ranking credit was applied");
-    expect(presentation.message).toContain("complete the refund through Razorpay");
+    expect(presentation.message).toContain("complete the refund");
+    expect(presentation.message).not.toContain("Razorpay");
     expect(presentation.message).not.toContain("publication is pending");
   });
 

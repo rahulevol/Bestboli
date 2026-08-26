@@ -34,7 +34,7 @@ RLS is enabled and anonymous/authenticated roles have no direct financial-table 
 
 ## Atomic capture and refund
 
-Capture fulfillment locks the payment and listing, verifies provider order/payment identity, amount, currency, status, expiry and marketplace eligibility, then records the provider event and applies the payment at most once. Eligible capture updates all-time and India-day totals, rank time, activity and submission state in one transaction. A capture that is real but no longer eligible remains in the ledger without rank credit and is marked for provider refund.
+Capture fulfillment locks the payment and listing, verifies provider order/payment identity, amount, currency, status, expiry and marketplace eligibility, then records the provider event and applies the payment at most once. Eligible capture updates all-time and UTC-day totals, rank time, activity and submission state in one transaction. A capture that is real but no longer eligible remains in the ledger without rank credit and is marked for provider refund.
 
 Refund reconciliation is also event-driven and idempotent. A refund request alone changes no rank. Only a signed, re-fetched, fully processed provider refund can reduce the eligible sponsored total, and totals cannot fall below zero.
 
@@ -48,4 +48,4 @@ Product uploads move from an unassigned staging path to a unique claim and then 
 
 `search_marketplace` provides URL-filtered full-text discovery and real-data sort modes. Main ranking remains eligible verified spend; Trending is separately labelled and uses current activity signals. Public boards, brand products, counts, stats, and activity exclude unpaid or unmoderated non-legacy listings. Direct internal lookup is reserved for payment/status pages, while public product and redirect routes repeat visibility checks.
 
-Migrated rows retain their canonical keys, totals, and rank order. Existing installations preserve the guarded India-date cutover for historical daily aggregates; fresh databases use Asia/Kolkata dates immediately.
+Migrated rows retain their canonical keys, totals and rank order. Historical daily aggregates keep the boundary rule active when they were created; activity after `utc_daily_cycle_started_at` uses UTC calendar dates. Refund reconciliation resolves each capture through that guarded historical-to-UTC cutover and never rewrites old daily rows.

@@ -178,15 +178,8 @@ function missingDatabaseObject(error: unknown): boolean {
   return message.includes("does not exist") || message.includes("could not find") || message.includes("schema cache") || message.includes("relationship");
 }
 
-function todayIndia(): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Kolkata",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  return `${values.year}-${values.month}-${values.day}`;
+export function todayUtc(at = new Date()): string {
+  return at.toISOString().slice(0, 10);
 }
 
 function mapCategory(value: UnknownRecord | null | undefined, fallbackId?: string): Category {
@@ -440,7 +433,7 @@ async function queryListing(column: "id" | "slug" | "canonical_key", value: stri
       .from("listings")
       .select(select)
       .eq(column, value)
-      .eq("listing_daily_totals.date_utc", todayIndia());
+      .eq("listing_daily_totals.date_utc", todayUtc());
     if (activeOnly) query = query.eq("status", "active");
     return query.maybeSingle();
   };
@@ -457,7 +450,7 @@ async function hydrateListingRows(rows: UnknownRecord[]): Promise<Map<string, Li
     .from("listings")
     .select(select)
     .in("id", ids)
-    .eq("listing_daily_totals.date_utc", todayIndia());
+    .eq("listing_daily_totals.date_utc", todayUtc());
   let result = await run(EXPANDED_LISTING_SELECT);
   if (result.error && missingDatabaseObject(result.error)) result = await run(LEGACY_LISTING_SELECT);
   if (result.error) throw new Error(`Listing hydration failed: ${result.error.message}`);
@@ -687,7 +680,7 @@ export async function getBrandProducts(brandIdOrSlug: string, limit = MARKETPLAC
     .eq("brand_id", brandId)
     .or("listing_type.eq.brand,verified.eq.true")
     .eq("status", "active")
-    .eq("listing_daily_totals.date_utc", todayIndia())
+    .eq("listing_daily_totals.date_utc", todayUtc())
     .order("all_time_total", { ascending: false })
     .limit(safeLimit);
   let result = await run(EXPANDED_LISTING_SELECT);
@@ -716,7 +709,7 @@ export async function getBrandListing(brandIdOrSlug: string): Promise<Listing | 
     .eq("status", "active")
     .eq("moderation_status", "approved")
     .gt("all_time_total", 0)
-    .eq("listing_daily_totals.date_utc", todayIndia())
+    .eq("listing_daily_totals.date_utc", todayUtc())
     .order("all_time_total", { ascending: false })
     .order("rank_achieved_at", { ascending: true })
     .limit(1)
@@ -819,7 +812,7 @@ async function fallbackMarketplace(filters: MarketplaceFilters): Promise<Marketp
     .from("listings")
     .select(select, { count: "exact" })
     .eq("status", "active")
-    .eq("listing_daily_totals.date_utc", todayIndia())
+    .eq("listing_daily_totals.date_utc", todayUtc())
     .order("all_time_total", { ascending: false })
     .range(0, FALLBACK_MARKETPLACE_SCAN_LIMIT - 1);
   let result = await run(EXPANDED_LISTING_SELECT);
