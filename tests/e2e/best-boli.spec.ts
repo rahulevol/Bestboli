@@ -5,10 +5,19 @@ test("homepage loads with responsive navigation and the open sponsored leaderboa
   page.on("pageerror", (error) => browserErrors.push(error.message));
   page.on("console", (message) => { if (message.type() === "error") browserErrors.push(message.text()); });
   await page.goto("/");
+  const leaderboardHeading = page.getByRole("heading", { name: "See who owns the top spot." });
+  const firstLeaderboardRow = page.getByTestId("leaderboard-row").first();
+  await expect(leaderboardHeading).toBeVisible();
+  await expect(firstLeaderboardRow).toBeVisible();
+  const [leaderboardBox, rowBox, viewport] = await Promise.all([
+    leaderboardHeading.boundingBox(),
+    firstLeaderboardRow.boundingBox(),
+    page.evaluate(() => ({ height: window.innerHeight })),
+  ]);
+  expect(leaderboardBox?.y).toBeLessThan(rowBox?.y || Number.POSITIVE_INFINITY);
+  expect(rowBox?.y).toBeLessThan(viewport.height);
   await expect(page.getByRole("heading", { name: /Bid for attention/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: "What's moving right now." })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "No mystery algorithm here." })).toBeVisible();
-  await expect(page.getByTestId("leaderboard-row").first()).toBeVisible();
   await expect(page.getByText("Sponsored ranking", { exact: true }).first()).toBeVisible();
   if (isMobile) await expect(page.getByText("Menu", { exact: true })).toBeVisible();
   else await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
