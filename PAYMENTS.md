@@ -13,7 +13,7 @@
 9. Signed `payment.captured` or `order.paid` webhooks run the same reconciliation path. Callback/webhook races and provider retries are idempotent.
 10. The browser polls `/api/payments/[id]/status` and renders only the internal server result.
 
-Pending orders do not reserve rank. A capture can publish its rank only when the payment is eligible and any required content moderation is approved. The status UI distinguishes captured-but-private, captured-but-uncredited/refund-required, failed, expired, and refunded outcomes.
+Pending orders do not reserve rank. In the current production policy, an eligible capture publishes the listing and its rank automatically; protected admin moderation remains available after publication. The status UI distinguishes captured-but-private, captured-but-uncredited/refund-required, failed, expired, and refunded outcomes.
 
 ## Order creation and races
 

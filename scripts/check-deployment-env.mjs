@@ -33,6 +33,7 @@ if (target !== "preview" && target !== "production") {
     "HEALTH_PRODUCT_DISCLAIMER",
     "ADMIN_BASIC_USERNAME",
     "ADMIN_BASIC_PASSWORD",
+    "GOOGLE_SHEETS_SYNC_TOKEN",
     "DEMO_MODE",
   ];
   const value = (name) => process.env[name]?.trim() || "";
@@ -119,8 +120,8 @@ if (target !== "preview" && target !== "production") {
   if (value("REQUIRE_LISTING_APPROVAL") && !["true", "false"].includes(value("REQUIRE_LISTING_APPROVAL"))) {
     errors.push("REQUIRE_LISTING_APPROVAL must be true or false.");
   }
-  if (target === "production" && value("REQUIRE_LISTING_APPROVAL") !== "true") {
-    errors.push("REQUIRE_LISTING_APPROVAL must be true in production.");
+  if (value("GOOGLE_SHEETS_SYNC_TOKEN") && value("GOOGLE_SHEETS_SYNC_TOKEN").length < 32) {
+    errors.push("GOOGLE_SHEETS_SYNC_TOKEN must be at least 32 characters.");
   }
 
   if (errors.length) {

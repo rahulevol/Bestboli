@@ -41,7 +41,7 @@ services:
       - key: MAX_BID_INR
         value: "1000000"
       - key: REQUIRE_LISTING_APPROVAL
-        value: "true"
+        value: "false"
       - key: PRODUCT_IMAGE_MAX_MB
         value: "4"
       - key: PRODUCT_IMAGE_MIN_DIMENSION
@@ -75,4 +75,6 @@ services:
       - key: ADMIN_BASIC_USERNAME
         sync: false
       - key: ADMIN_BASIC_PASSWORD
+        generateValue: true
+      - key: GOOGLE_SHEETS_SYNC_TOKEN
         generateValue: true

@@ -25,7 +25,7 @@ Provider event identity and fulfillment are idempotent. Conflicting event reuse,
 
 ## Marketplace safety
 
-Submission validation blocks private/unsafe destinations, malformed money, mismatched taxonomy, dangerous file content and configured prohibited-product language. Non-legacy visibility requires eligible captured payment plus moderation approval when enabled. Paid ranking and identity verification remain separate.
+Submission validation blocks private/unsafe destinations, malformed money, mismatched taxonomy, dangerous file content and configured prohibited-product language. Production publishes an eligible listing after verified capture; operators can still suspend, reject or remove it from the protected admin tools. Paid ranking and identity verification remain separate.
 
 Captured money is never erased because eligibility changed. It is either credited once or retained without rank credit and marked for provider refund. A never-public placement rejected after capture cannot be reactivated while its refund obligation remains unresolved.
 

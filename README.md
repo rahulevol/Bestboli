@@ -39,7 +39,7 @@ pnpm verify:full
 - Today uses eligible completed payments for the UTC calendar date.
 - Money is always stored as integer paise; the browser never chooses the payable amount.
 - A pending order or client checkout callback never reserves a position or changes a public total.
-- A non-legacy listing is public only after verified capture and, when configured, listing moderation approval.
+- A non-legacy listing becomes public after verified capture. Operators can still suspend, reject or remove it from the protected admin tools.
 - Verified identity is separate from paid rank and is never granted automatically by payment.
 - Capture and refund fulfillment are atomic and idempotent; provider-event replay cannot double-credit or double-reverse rank.
 

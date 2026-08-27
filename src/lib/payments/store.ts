@@ -7,6 +7,7 @@ import type { Listing, PaymentStatus } from "@/types/domain";
 import { getPendingBidById, requireListingApproval } from "@/lib/marketplace/submissions";
 import { maxBidMinor, minOpeningBidMinor, rankIncrementMinor } from "@/lib/money";
 import { isProductionPaymentDeployment } from "@/lib/payments/env";
+import { publishEligibleCapturedListing } from "@/lib/payments/publication";
 
 export interface StoredPayment {
   id: string;
@@ -346,7 +347,7 @@ export async function fulfillRazorpayCapturedPayment(input: {
     p_payload_hash: input.payloadHash,
   });
   if (error) throw new Error(`Payment fulfillment failed: ${error.message}`);
-  return record(data) as RazorpayFulfillmentResult;
+  return publishEligibleCapturedListing(record(data) as RazorpayFulfillmentResult);
 }
 
 export async function reconcileRazorpayRefund(input: {

@@ -1,6 +1,6 @@
 begin;
 
-select plan(77);
+select plan(82);
 
 select ok(to_regprocedure('public.create_razorpay_payment_attempt(uuid,bigint,bigint,bigint,bigint,timestamptz)') is not null, 'attempt RPC exists');
 select ok(to_regprocedure('public.mark_razorpay_payment_attention(uuid,text,jsonb)') is not null, 'attention RPC exists');
@@ -13,6 +13,17 @@ select ok(to_regprocedure('public.claim_razorpay_refund_request(uuid,bigint,text
 select ok(to_regprocedure('public.update_razorpay_refund_request(uuid,text,text,text,jsonb)') is not null, 'refund request update RPC exists');
 select ok(to_regprocedure('public.expire_razorpay_payment_attempt(uuid,text,text,text)') is not null, 'guarded expiration RPC exists');
 select ok(to_regprocedure('public.get_razorpay_admin_metrics(timestamptz)') is not null, 'admin metrics RPC exists');
+select ok(to_regprocedure('public.publish_paid_listing_after_capture()') is not null, 'paid-listing publication guard exists');
+select ok(
+  exists (
+    select 1
+    from pg_trigger
+    where tgname = 'payments_publish_paid_listing_after_capture'
+      and tgrelid = 'public.payments'::regclass
+      and not tgisinternal
+  ),
+  'captured payments have a publication trigger'
+);
 select ok((select relrowsecurity from pg_class where oid = 'public.payment_refunds'::regclass), 'refund ledger uses RLS');
 select ok((select relrowsecurity from pg_class where oid = 'public.payment_refund_requests'::regclass), 'refund requests use RLS');
 select ok(not has_function_privilege('anon', 'public.fulfill_razorpay_captured_payment(uuid,text,text,bigint,text,text,text,text)', 'EXECUTE'), 'anon cannot fulfill captures');
@@ -56,7 +67,7 @@ with taxonomy as (
       'product_image_url', 'https://example.supabase.co/storage/v1/object/public/product-images/products/unassigned/33333333-3333-4333-8333-333333333333.png',
       'product_url', 'https://example.com/razorpay-pgtap',
       'submitter_email', 'razorpay-pgtap@example.com'
-    ), 10000, 10000, 'BID-RZPGTAP1', false
+    ), 10000, 10000, 'BID-RZPGTAP1', true
   ) as result
   from taxonomy
 )
@@ -65,6 +76,11 @@ select (result ->> 'listing_id')::uuid, (result ->> 'pending_bid_id')::uuid
 from created;
 
 select is((select payment_method from public.pending_bids where id = (select bid_id from razorpay_context)), 'razorpay', 'new bid defaults to Razorpay');
+select is(
+  (select moderation_status::text from public.listings where id = (select listing_id from razorpay_context)),
+  'pending',
+  'approval-required fixture begins hidden'
+);
 
 with attempt as (
   select public.create_razorpay_payment_attempt(bid_id) as result
@@ -134,8 +150,19 @@ select is(
   'true',
   'verified capture credits ranking'
 );
+set constraints payments_publish_paid_listing_after_capture immediate;
 select is((select status::text from public.payments where id = (select payment_id from razorpay_context)), 'captured', 'payment becomes captured');
 select is((select all_time_total from public.listings where id = (select listing_id from razorpay_context)), 10000::bigint, 'capture credits total once');
+select is(
+  (select moderation_status::text from public.listings where id = (select listing_id from razorpay_context)),
+  'approved',
+  'rank-credited capture publishes a pending listing'
+);
+select is(
+  (select status::text from public.listing_submissions where listing_id = (select listing_id from razorpay_context)),
+  'approved',
+  'rank-credited capture approves the related submission'
+);
 select is((select status::text from public.pending_bids where id = (select bid_id from razorpay_context)), 'APPROVED', 'capture approves bid');
 select is((select processing_status from public.payment_events where provider_event_id = 'evt_capture_pgtap'), 'processed', 'same durable event is promoted to processed');
 select is(
