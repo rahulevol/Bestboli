@@ -26,16 +26,20 @@ export type ListingOperationsRow = {
   lastBidAt: string;
   latestPaymentId: string;
   paymentStatus: string;
+  paymentOutcome: string;
   paymentAmountInr: number | null;
   paymentProvider: string;
   providerOrderId: string;
   providerPaymentId: string;
+  paymentProviderStatus: string;
   rankingCredited: boolean | null;
   needsAttention: boolean;
   attentionReason: string;
   requiresRefund: boolean;
+  paymentFailureReason: string;
   paymentCreatedAt: string;
   paymentCapturedAt: string;
+  paymentExpiresAt: string;
 };
 
 const columns: ReadonlyArray<{ header: string; key: keyof ListingOperationsRow }> = [
@@ -60,16 +64,20 @@ const columns: ReadonlyArray<{ header: string; key: keyof ListingOperationsRow }
   { header: "Last Bid At", key: "lastBidAt" },
   { header: "Latest Payment ID", key: "latestPaymentId" },
   { header: "Payment Status", key: "paymentStatus" },
+  { header: "Payment Outcome", key: "paymentOutcome" },
   { header: "Payment Amount (INR)", key: "paymentAmountInr" },
   { header: "Payment Provider", key: "paymentProvider" },
   { header: "Provider Order ID", key: "providerOrderId" },
   { header: "Provider Payment ID", key: "providerPaymentId" },
+  { header: "Provider Status", key: "paymentProviderStatus" },
   { header: "Ranking Credited", key: "rankingCredited" },
   { header: "Needs Attention", key: "needsAttention" },
   { header: "Attention Reason", key: "attentionReason" },
   { header: "Requires Refund", key: "requiresRefund" },
+  { header: "Payment Failure Reason", key: "paymentFailureReason" },
   { header: "Payment Created At", key: "paymentCreatedAt" },
   { header: "Payment Captured At", key: "paymentCapturedAt" },
+  { header: "Payment Expires At", key: "paymentExpiresAt" },
 ];
 
 function records(value: unknown): UnknownRecord[] {
@@ -113,8 +121,24 @@ function operationalStatus(listing: UnknownRecord, payment: UnknownRecord | unde
     return text(payment?.status) === "captured" ? "Paid — hidden pending approval" : "Pending approval";
   }
   if (integer(listing.all_time_total) > 0) return "Live";
-  if (payment && text(payment.status) === "pending") return "Payment pending";
+  if (payment && text(payment.status) === "failed") return "Payment failed";
+  if (payment && text(payment.status) === "pending") return "Awaiting customer payment";
   return "Awaiting payment";
+}
+
+function paymentOutcome(payment: UnknownRecord | undefined): string {
+  if (!payment) return "No payment record";
+  const status = text(payment.status).toLowerCase();
+  const providerStatus = text(payment.provider_status).toLowerCase();
+  if (status === "captured") return "Captured — listing credit confirmed";
+  if (status === "refunded") return "Refunded";
+  if (status === "failed" || providerStatus === "failed" || providerStatus === "expired") {
+    return text(payment.failure_reason) || (providerStatus === "expired" ? "Checkout expired without a captured payment" : "Payment failed");
+  }
+  if (payment.needs_attention === true) return "Operator reconciliation required";
+  if (text(payment.provider_payment_id)) return `Provider payment ${providerStatus || "pending"}`;
+  if (text(payment.provider_order_id)) return "Awaiting customer payment — no capture confirmed";
+  return "Preparing checkout";
 }
 
 function timestamp(value: unknown): number {
@@ -182,18 +206,28 @@ export function buildListingOperationsRows(
       lastBidAt: text(listing.last_bid_at),
       latestPaymentId: text(payment?.id),
       paymentStatus: text(payment?.status),
+      paymentOutcome: paymentOutcome(payment),
       paymentAmountInr: payment ? integer(payment.amount) / 100 : null,
       paymentProvider: text(payment?.provider),
       providerOrderId: text(payment?.provider_order_id),
       providerPaymentId: text(payment?.provider_payment_id),
+      paymentProviderStatus: text(payment?.provider_status),
       rankingCredited,
       needsAttention: payment?.needs_attention === true || metadataBoolean(paymentMetadata.needs_attention) === true,
       attentionReason: text(payment?.attention_reason) || text(paymentMetadata.attention_reason),
       requiresRefund,
+      paymentFailureReason: text(payment?.failure_reason),
       paymentCreatedAt: text(payment?.created_at),
       paymentCapturedAt: text(payment?.captured_at),
+      paymentExpiresAt: text(payment?.expires_at),
     };
   });
+}
+
+export function liveListingOperationsRows(rows: ListingOperationsRow[]): ListingOperationsRow[] {
+  return rows
+    .filter((row) => row.operationalStatus === "Live" && row.currentRank !== null)
+    .sort((left, right) => (left.currentRank || Number.MAX_SAFE_INTEGER) - (right.currentRank || Number.MAX_SAFE_INTEGER));
 }
 
 function csvCell(value: CsvValue): string {
@@ -218,7 +252,7 @@ export async function getListingOperationsRows(): Promise<ListingOperationsRow[]
       .order("created_at", { ascending: false })
       .limit(2_000),
     client.from("payments")
-      .select("id,listing_id,payer_email,provider,provider_order_id,provider_payment_id,amount,currency,status,provider_status,needs_attention,attention_reason,raw_metadata,created_at,captured_at,updated_at")
+      .select("id,listing_id,payer_email,provider,provider_order_id,provider_payment_id,amount,currency,status,provider_status,needs_attention,attention_reason,failure_reason,raw_metadata,created_at,captured_at,expires_at,updated_at")
       .order("created_at", { ascending: false })
       .limit(5_000),
     client.from("listing_submissions")

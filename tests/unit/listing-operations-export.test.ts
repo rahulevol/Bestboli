@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildListingOperationsRows, listingOperationsCsv } from "@/lib/operations/listing-sheet";
+import { buildListingOperationsRows, listingOperationsCsv, liveListingOperationsRows } from "@/lib/operations/listing-sheet";
 
 describe("listing operations spreadsheet export", () => {
   it("shows visibility and payment failures while ranking only public paid listings", () => {
@@ -17,6 +17,24 @@ describe("listing operations spreadsheet export", () => {
     expect(rows).toHaveLength(2);
     expect(rows[0]).toMatchObject({ listingId: "listing-1", submitterEmail: "owner@example.com", payerEmail: "payer@example.com", operationalStatus: "Live", currentRank: 1, sponsoredTotalInr: 110, rankingCredited: true });
     expect(rows[1]).toMatchObject({ listingId: "listing-2", submitterEmail: "hidden@example.com", operationalStatus: "Paid — hidden pending approval", currentRank: null, paymentStatus: "captured" });
+    expect(liveListingOperationsRows(rows).map((row) => row.listingId)).toEqual(["listing-1"]);
+  });
+
+  it("explains an order awaiting customer payment without treating it as a live listing", () => {
+    const [row] = buildListingOperationsRows([
+      { id: "listing-pending", display_name: "Pending checkout", listing_type: "website", destination_url: "https://pending.example", domain: "pending.example", status: "active", moderation_status: "approved", verified: false, all_time_total: 0, click_count: 0, created_at: "2026-08-27T00:00:00Z", updated_at: "2026-08-27T00:00:00Z", categories: { name: "Websites" } },
+    ], [
+      { id: "payment-pending", listing_id: "listing-pending", provider: "razorpay", provider_order_id: "order_pending", provider_status: "created", amount: 10_300, status: "pending", expires_at: "2026-08-27T00:30:00Z", raw_metadata: { ranking_credited: false }, created_at: "2026-08-27T00:00:00Z" },
+    ]);
+
+    expect(row).toMatchObject({
+      operationalStatus: "Awaiting customer payment",
+      paymentOutcome: "Awaiting customer payment — no capture confirmed",
+      paymentProviderStatus: "created",
+      paymentExpiresAt: "2026-08-27T00:30:00Z",
+      currentRank: null,
+    });
+    expect(liveListingOperationsRows([row])).toEqual([]);
   });
 
   it("neutralizes spreadsheet formulas while preserving numeric columns", () => {
