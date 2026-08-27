@@ -8,12 +8,15 @@ describe("listing operations spreadsheet export", () => {
       { id: "listing-2", display_name: "Hidden paid listing", listing_type: "website", destination_url: "https://two.example", domain: "two.example", status: "active", moderation_status: "pending", verified: false, all_time_total: 12_000, click_count: 0, rank_achieved_at: "2026-08-27T02:00:00Z", created_at: "2026-08-27T02:00:00Z", updated_at: "2026-08-27T02:00:00Z", categories: [{ name: "Websites" }] },
     ], [
       { id: "payment-2", listing_id: "listing-2", provider: "razorpay", amount: 12_000, status: "captured", needs_attention: false, raw_metadata: { ranking_credited: true, requires_refund: false }, created_at: "2026-08-27T02:00:00Z", captured_at: "2026-08-27T02:01:00Z" },
-      { id: "payment-1", listing_id: "listing-1", provider: "razorpay", amount: 11_000, status: "captured", needs_attention: false, raw_metadata: { ranking_credited: true, requires_refund: false }, created_at: "2026-08-27T01:00:00Z", captured_at: "2026-08-27T01:01:00Z" },
+      { id: "payment-1", listing_id: "listing-1", payer_email: "payer@example.com", provider: "razorpay", amount: 11_000, status: "captured", needs_attention: false, raw_metadata: { ranking_credited: true, requires_refund: false }, created_at: "2026-08-27T01:00:00Z", captured_at: "2026-08-27T01:01:00Z" },
+    ], [
+      { id: "submission-2", listing_id: "listing-2", submitter_email: "hidden@example.com", created_at: "2026-08-27T02:00:00Z" },
+      { id: "submission-1", listing_id: "listing-1", submitter_email: "owner@example.com", created_at: "2026-08-27T01:00:00Z" },
     ]);
 
     expect(rows).toHaveLength(2);
-    expect(rows[0]).toMatchObject({ listingId: "listing-1", operationalStatus: "Live", currentRank: 1, sponsoredTotalInr: 110, rankingCredited: true });
-    expect(rows[1]).toMatchObject({ listingId: "listing-2", operationalStatus: "Paid — hidden pending approval", currentRank: null, paymentStatus: "captured" });
+    expect(rows[0]).toMatchObject({ listingId: "listing-1", submitterEmail: "owner@example.com", payerEmail: "payer@example.com", operationalStatus: "Live", currentRank: 1, sponsoredTotalInr: 110, rankingCredited: true });
+    expect(rows[1]).toMatchObject({ listingId: "listing-2", submitterEmail: "hidden@example.com", operationalStatus: "Paid — hidden pending approval", currentRank: null, paymentStatus: "captured" });
   });
 
   it("neutralizes spreadsheet formulas while preserving numeric columns", () => {
@@ -25,5 +28,19 @@ describe("listing operations spreadsheet export", () => {
     expect(csv).toContain("'=IMPORTXML");
     expect(csv).toContain(",100,");
     expect(csv).not.toContain('\",\"=IMPORTXML');
+  });
+
+  it("formula-escapes contact emails before a spreadsheet consumes them", () => {
+    const [row] = buildListingOperationsRows([
+      { id: "listing-email", display_name: "Safe listing", listing_type: "website", destination_url: "https://safe.example", domain: "safe.example", status: "active", moderation_status: "approved", verified: false, all_time_total: 10_000, click_count: 0, rank_achieved_at: "2026-08-27T01:00:00Z", created_at: "2026-08-27T00:00:00Z", updated_at: "2026-08-27T01:00:00Z", categories: { name: "Websites" } },
+    ], [
+      { id: "payment-email", listing_id: "listing-email", payer_email: "+malicious@example.com", amount: 10_000, status: "captured", created_at: "2026-08-27T01:00:00Z" },
+    ], [
+      { id: "submission-email", listing_id: "listing-email", submitter_email: "=malicious@example.com", created_at: "2026-08-27T00:00:00Z" },
+    ]);
+
+    const csv = listingOperationsCsv([row]);
+    expect(csv).toContain("'=malicious@example.com");
+    expect(csv).toContain("'+malicious@example.com");
   });
 });

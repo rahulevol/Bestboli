@@ -9,6 +9,8 @@ export type ListingOperationsRow = {
   currentRank: number | null;
   listingId: string;
   listingName: string;
+  submitterEmail: string;
+  payerEmail: string;
   listingType: string;
   destinationUrl: string;
   domain: string;
@@ -41,6 +43,8 @@ const columns: ReadonlyArray<{ header: string; key: keyof ListingOperationsRow }
   { header: "Current Rank", key: "currentRank" },
   { header: "Listing ID", key: "listingId" },
   { header: "Listing Name", key: "listingName" },
+  { header: "Submitter Email", key: "submitterEmail" },
+  { header: "Payer Email", key: "payerEmail" },
   { header: "Listing Type", key: "listingType" },
   { header: "Destination URL", key: "destinationUrl" },
   { header: "Domain", key: "domain" },
@@ -118,13 +122,23 @@ function timestamp(value: unknown): number {
   return Number.isFinite(parsed) ? parsed : Number.MAX_SAFE_INTEGER;
 }
 
-export function buildListingOperationsRows(listingData: unknown, paymentData: unknown): ListingOperationsRow[] {
+export function buildListingOperationsRows(
+  listingData: unknown,
+  paymentData: unknown,
+  submissionData: unknown = [],
+): ListingOperationsRow[] {
   const listingRows = records(listingData);
   const paymentRows = records(paymentData);
+  const submissionRows = records(submissionData);
   const latestPaymentByListing = new Map<string, UnknownRecord>();
   for (const payment of paymentRows) {
     const listingId = text(payment.listing_id);
     if (listingId && !latestPaymentByListing.has(listingId)) latestPaymentByListing.set(listingId, payment);
+  }
+  const latestSubmissionByListing = new Map<string, UnknownRecord>();
+  for (const submission of submissionRows) {
+    const listingId = text(submission.listing_id);
+    if (listingId && !latestSubmissionByListing.has(listingId)) latestSubmissionByListing.set(listingId, submission);
   }
 
   const rankByListing = new Map<string, number>();
@@ -140,6 +154,7 @@ export function buildListingOperationsRows(listingData: unknown, paymentData: un
   return listingRows.map((listing) => {
     const listingId = text(listing.id);
     const payment = latestPaymentByListing.get(listingId);
+    const submission = latestSubmissionByListing.get(listingId);
     const paymentMetadata = metadata(payment?.raw_metadata);
     const rankingCredited = metadataBoolean(paymentMetadata.ranking_credited);
     const requiresRefund = metadataBoolean(paymentMetadata.requires_refund) === true;
@@ -150,6 +165,8 @@ export function buildListingOperationsRows(listingData: unknown, paymentData: un
       currentRank: rankByListing.get(listingId) || null,
       listingId,
       listingName: text(listing.display_name),
+      submitterEmail: text(submission?.submitter_email),
+      payerEmail: text(payment?.payer_email),
       listingType: text(listing.listing_type),
       destinationUrl: text(listing.destination_url),
       domain: text(listing.domain),
@@ -195,17 +212,22 @@ export function listingOperationsCsv(rows: ListingOperationsRow[]): string {
 
 export async function getListingOperationsRows(): Promise<ListingOperationsRow[]> {
   const client = getServiceClient();
-  const [listingsResult, paymentsResult] = await Promise.all([
+  const [listingsResult, paymentsResult, submissionsResult] = await Promise.all([
     client.from("listings")
       .select("id,listing_type,display_name,slug,destination_url,domain,status,moderation_status,verified,all_time_total,click_count,rank_achieved_at,last_bid_at,created_at,updated_at,categories(name),subcategories(name)")
       .order("created_at", { ascending: false })
       .limit(2_000),
     client.from("payments")
-      .select("id,listing_id,provider,provider_order_id,provider_payment_id,amount,currency,status,provider_status,needs_attention,attention_reason,raw_metadata,created_at,captured_at,updated_at")
+      .select("id,listing_id,payer_email,provider,provider_order_id,provider_payment_id,amount,currency,status,provider_status,needs_attention,attention_reason,raw_metadata,created_at,captured_at,updated_at")
+      .order("created_at", { ascending: false })
+      .limit(5_000),
+    client.from("listing_submissions")
+      .select("id,listing_id,submitter_email,created_at")
+      .not("listing_id", "is", null)
       .order("created_at", { ascending: false })
       .limit(5_000),
   ]);
-  const error = listingsResult.error || paymentsResult.error;
+  const error = listingsResult.error || paymentsResult.error || submissionsResult.error;
   if (error) throw new Error(`Listing operations export failed: ${error.message}`);
-  return buildListingOperationsRows(listingsResult.data, paymentsResult.data);
+  return buildListingOperationsRows(listingsResult.data, paymentsResult.data, submissionsResult.data);
 }
