@@ -50,6 +50,8 @@ services:
         value: Product information is provided by the seller or brand. Verify ingredients, claims and suitability before purchasing.
       - key: NEXT_PUBLIC_SOCIAL_HANDLE
         value: "@bestboli"
+      - key: NEXT_PUBLIC_SUPPORT_EMAIL
+        value: rs9729336@gmail.com
       - key: DEMO_MODE
         value: "false"
       - key: SUPABASE_URL

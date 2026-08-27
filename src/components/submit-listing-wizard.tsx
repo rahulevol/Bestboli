@@ -7,6 +7,7 @@ import {
   type RazorpayCheckoutDetails,
 } from "@/components/razorpay-bid-checkout";
 import { formatMoney, unitsToMinor } from "@/lib/money";
+import { getPaymentSetupErrorMessage, postPaymentJson } from "@/lib/payment-ux";
 import type { Category, ListingType, Subcategory } from "@/types/domain";
 
 type WizardListingType = Extract<ListingType, "product" | "brand" | "website" | "app" | "service">;
@@ -165,37 +166,32 @@ export function SubmitListingWizard({
       setStatus("submitting");
       setMessage("Creating secure checkout…");
 
-      const response = await fetch("/api/submissions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          listingType,
-          productName: details.displayName,
-          brandName: isProduct ? details.brandName || undefined : undefined,
-          categorySlug: details.categorySlug,
-          subcategorySlug: details.subcategorySlug || undefined,
-          shortDescription: details.shortDescription,
-          productImagePath: uploadedImage?.path || undefined,
-          productImageUrl: uploadedImage?.url || undefined,
-          productUrl: isProduct ? details.destination : undefined,
-          instagramUrl: isProduct ? details.instagramUrl || undefined : undefined,
-          amazonUrl: isProduct ? details.amazonUrl || undefined : undefined,
-          flipkartUrl: isProduct ? details.flipkartUrl || undefined : undefined,
-          websiteUrl: isProduct ? details.websiteUrl || undefined : details.destination,
-          price: isProduct && details.priceInr ? Number(details.priceInr) : undefined,
-          bidTargetInr: targetAmountInr,
-          email: details.submitterEmail,
-        }),
+      const { response, payload } = await postPaymentJson("/api/submissions", {
+        listingType,
+        productName: details.displayName,
+        brandName: isProduct ? details.brandName || undefined : undefined,
+        categorySlug: details.categorySlug,
+        subcategorySlug: details.subcategorySlug || undefined,
+        shortDescription: details.shortDescription,
+        productImagePath: uploadedImage?.path || undefined,
+        productImageUrl: uploadedImage?.url || undefined,
+        productUrl: isProduct ? details.destination : undefined,
+        instagramUrl: isProduct ? details.instagramUrl || undefined : undefined,
+        amazonUrl: isProduct ? details.amazonUrl || undefined : undefined,
+        flipkartUrl: isProduct ? details.flipkartUrl || undefined : undefined,
+        websiteUrl: isProduct ? details.websiteUrl || undefined : details.destination,
+        price: isProduct && details.priceInr ? Number(details.priceInr) : undefined,
+        bidTargetInr: targetAmountInr,
+        email: details.submitterEmail,
       });
-      const payload = await response.json().catch(() => ({})) as Record<string, unknown>;
-      if (!response.ok) throw new Error(typeof payload.error === "string" ? payload.error : "The listing could not be submitted.");
+      if (!response.ok) throw new Error(getPaymentSetupErrorMessage(response, payload, "this listing checkout"));
       const createdCheckout = parseRazorpayCheckoutDetails(payload, { email: details.submitterEmail });
       setCheckout(createdCheckout);
       setStatus("checkout");
       setMessage("");
     } catch (error) {
       setStatus("error");
-      setMessage(error instanceof Error ? error.message : "The listing could not be submitted.");
+      setMessage(error instanceof Error ? error.message : "We could not prepare this listing checkout. Please try again; no payment was started.");
     }
   }
 

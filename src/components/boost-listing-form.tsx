@@ -7,6 +7,7 @@ import {
   type RazorpayCheckoutDetails,
 } from "@/components/razorpay-bid-checkout";
 import { formatMoney, unitsToMinor } from "@/lib/money";
+import { getPaymentSetupErrorMessage, postPaymentJson } from "@/lib/payment-ux";
 
 type Target = { label: string; amountInr: number };
 
@@ -35,13 +36,13 @@ export function BoostListingForm({ listingSlug, listingName, currentRank, curren
     setCheckout(null);
     setMessage("Creating secure checkout…");
     try {
-      const response = await fetch("/api/submissions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ listingSlug, bidTargetInr: numericTarget, email: form.get("email"), phone: form.get("phone") || undefined }),
+      const { response, payload } = await postPaymentJson("/api/submissions", {
+        listingSlug,
+        bidTargetInr: numericTarget,
+        email: form.get("email"),
+        phone: form.get("phone") || undefined,
       });
-      const payload = await response.json().catch(() => ({})) as Record<string, unknown>;
-      if (!response.ok) throw new Error(typeof payload.error === "string" ? payload.error : "The boost could not be created.");
+      if (!response.ok) throw new Error(getPaymentSetupErrorMessage(response, payload, "this move"));
       const email = String(form.get("email") || "");
       const contact = String(form.get("phone") || "").trim() || undefined;
       setCheckout(parseRazorpayCheckoutDetails(payload, { email, contact }));
@@ -49,7 +50,7 @@ export function BoostListingForm({ listingSlug, listingName, currentRank, curren
       setBusy(false);
     } catch (error) {
       setBusy(false);
-      setMessage(error instanceof Error ? error.message : "The boost could not be created.");
+      setMessage(error instanceof Error ? error.message : "We could not prepare this move. Please try again; no payment was started.");
     }
   }
 

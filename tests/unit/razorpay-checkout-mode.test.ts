@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  getCheckoutServiceMessage,
   getRazorpayCheckoutGuidance,
   getRazorpayDisplayConfig,
   parseRazorpayCheckoutDetails,
@@ -40,6 +41,18 @@ describe("Razorpay checkout mode parsing", () => {
       keyId: "rzp_test_preview_key",
       isTest: false,
     })).toMatchObject({ isSimulated: false });
+  });
+});
+
+describe("Razorpay checkout service messages", () => {
+  it("turns rate-limit and availability responses into safe retry guidance", () => {
+    expect(getCheckoutServiceMessage(429)).not.toContain("Too many requests");
+    expect(getCheckoutServiceMessage(429)).toContain("Do not start a second payment");
+    expect(getCheckoutServiceMessage(503)).toContain("payment record is safe");
+  });
+
+  it("never displays an unknown server response directly", () => {
+    expect(getCheckoutServiceMessage(500)).toBe("We could not refresh the payment status just now. Please use the status link before attempting another payment.");
   });
 });
 

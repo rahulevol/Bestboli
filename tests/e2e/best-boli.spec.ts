@@ -21,6 +21,7 @@ test("homepage loads with responsive navigation and the open sponsored leaderboa
   await expect(page.getByText("Sponsored ranking", { exact: true }).first()).toBeVisible();
   if (isMobile) await expect(page.getByText("Menu", { exact: true })).toBeVisible();
   else await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "rs9729336@gmail.com" })).toHaveAttribute("href", "mailto:rs9729336@gmail.com");
   expect(browserErrors).toEqual([]);
 });
 
@@ -49,6 +50,28 @@ test("simulated checkout captures once and confirms the sponsored placement", as
   await expect(page.getByText("Your payment is confirmed.", { exact: false })).toBeVisible();
   await expect(page.getByRole("button", { name: "Payment confirmed" })).toBeDisabled();
   await expect(page.getByRole("region", { name: "Confirmed payment and placement" })).toBeVisible();
+  await expect(page.getByText("For payment queries, reach out to")).toBeVisible();
+});
+
+test("checkout rate limits show calm retry guidance instead of a raw server error", async ({ page }, testInfo) => {
+  await page.route("**/api/submissions", async (route) => {
+    await route.fulfill({ status: 429, contentType: "application/json", body: JSON.stringify({ error: "Too many requests. Please try again shortly." }) });
+  });
+  const suffix = testInfo.project.name.replace(/\W/g, "").toLowerCase();
+  await page.goto("/submit");
+  await page.getByRole("radio", { name: /^Website/ }).check();
+  await page.getByRole("button", { name: "Build My Listing" }).click();
+  await page.getByLabel("Website name").fill(`Busy Checkout ${suffix}`);
+  await page.getByLabel("Category", { exact: true }).selectOption("developer-tools");
+  await page.getByLabel("Short description").fill("A fictional listing used to verify customer-friendly checkout recovery guidance.");
+  await page.getByLabel("Destination URL").fill(`https://example.com/busy-checkout-${suffix}`);
+  await page.getByLabel("Email").fill(`busy-checkout-${suffix}@example.com`);
+  await page.getByRole("button", { name: "Choose My Position" }).click();
+  await page.getByRole("button", { name: /Enter the Board/ }).click();
+
+  const checkoutAlert = page.locator(".submit-listing-wizard__message[role='alert']");
+  await expect(checkoutAlert).toContainText("no payment was started");
+  await expect(checkoutAlert).not.toContainText("Too many requests");
 });
 
 test("discover search and taxonomy navigation preserve sponsored discovery", async ({ page }) => {

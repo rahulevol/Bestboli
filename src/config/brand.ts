@@ -10,7 +10,7 @@ export const brand = {
   currency: process.env.BID_CURRENCY || "INR",
   locale: process.env.BID_LOCALE || "en-IN",
   socialHandle: process.env.NEXT_PUBLIC_SOCIAL_HANDLE || "@bestboli",
-  supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "",
+  supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "rs9729336@gmail.com",
   healthDisclaimer:
     process.env.HEALTH_PRODUCT_DISCLAIMER ||
     "Product information is provided by the seller or brand. Verify ingredients, claims and suitability before purchasing.",

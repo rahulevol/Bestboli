@@ -5,7 +5,12 @@ export function Footer() {
   return (
     <footer className="site-footer">
       <div className="shell footer-inner">
-        <div className="footer-brand"><strong>{brand.name}</strong><p>An open board for sponsored discovery.</p><small>Attention moves fast. The board keeps score.</small></div>
+        <div className="footer-brand">
+          <strong>{brand.name}</strong>
+          <p>An open board for sponsored discovery.</p>
+          <p className="footer-brand__support">For queries, reach out to <a href={`mailto:${brand.supportEmail}`}>{brand.supportEmail}</a>.</p>
+          <small>Attention moves fast. The board keeps score.</small>
+        </div>
         <nav aria-label="Footer navigation">
           <div><strong>Explore</strong><Link href="/discover">Discover</Link><Link href="/categories">Categories</Link><Link href="/#leaderboard-title">Top Rankings</Link><Link href="/rules">How It Works</Link></div>
           <div><strong>Promote</strong><Link href="/submit">Enter the Board</Link></div>

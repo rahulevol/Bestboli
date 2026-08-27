@@ -487,6 +487,8 @@ button.secondary-button { cursor:pointer; }
 .razorpay-bid-checkout__message--captured { color:var(--success); }
 .razorpay-bid-checkout__message--failed,.razorpay-bid-checkout__message--error { color:var(--danger); }
 .razorpay-bid-checkout__status-link { justify-self:start; color:var(--accent-dark); font-size:12px; font-weight:750; text-decoration:underline; text-underline-offset:3px; }
+.razorpay-bid-checkout__support { margin:0; color:var(--muted); font-size:11px; line-height:1.5; }
+.razorpay-bid-checkout__support a,.footer-brand__support a { color:var(--accent-dark); font-weight:700; text-decoration:underline; text-underline-offset:3px; }
 .razorpay-bid-checkout__confirmation,.bid-status-page__confirmed-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border:1px solid var(--line); border-radius:10px; overflow:hidden; background:white; }
 .razorpay-bid-checkout__confirmation>div,.bid-status-page__confirmed-grid>div { display:grid; gap:5px; min-width:0; padding:13px; border-right:1px solid var(--line); border-bottom:1px solid var(--line); }
 .razorpay-bid-checkout__confirmation>div:nth-child(3n),.bid-status-page__confirmed-grid>div:nth-child(3n) { border-right:0; }
@@ -774,6 +776,7 @@ button.secondary-button { cursor:pointer; }
 .footer-inner { min-height:240px; align-items:flex-start; padding-block:48px; }
 .footer-brand { max-width:260px; }
 .footer-brand small { display:block; margin-top:28px; color:var(--muted); font-size:10px; }
+.footer-brand .footer-brand__support { margin-top:14px; line-height:1.55; }
 .footer-inner nav { display:grid; grid-template-columns:repeat(4,1fr); gap:34px; }
 .footer-inner nav>div { display:grid; align-content:start; gap:9px; }
 .footer-inner nav>div>strong { margin-bottom:5px; color:var(--ink); font-size:11px; }

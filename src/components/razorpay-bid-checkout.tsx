@@ -7,7 +7,9 @@ import { formatMoney } from "@/lib/money";
 
 const CHECKOUT_SCRIPT = "https://checkout.razorpay.com/v1/checkout.js";
 const POLL_ATTEMPTS = 24;
-const POLL_INTERVAL_MS = 1_500;
+const EXIT_POLL_ATTEMPTS = 6;
+const POLL_INTERVAL_MS = 2_500;
+const REQUEST_TIMEOUT_MS = 12_000;
 
 type JsonRecord = Record<string, unknown>;
 
@@ -19,7 +21,7 @@ interface RazorpayHandlerFields {
 
 interface RazorpayInstance {
   open(): void;
-  on(event: "payment.failed", callback: () => void): void;
+  on(event: "payment.failed", callback: (response: unknown) => void): void;
 }
 
 interface RazorpayOptions extends JsonRecord {
@@ -77,6 +79,7 @@ export interface RazorpayPaymentStatus {
 }
 
 type CheckoutPhase = "loading" | "ready" | "opening" | "confirming" | "captured" | "cancelled" | "failed" | "delayed" | "error";
+type PollFallback = { phase: CheckoutPhase; message: string };
 
 export interface RazorpayCheckoutGuidance {
   label: "UPI" | "TEST";
@@ -209,6 +212,35 @@ async function responsePayload(response: Response): Promise<JsonRecord> {
   return object(await response.json().catch(() => ({})));
 }
 
+async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort("timeout"), REQUEST_TIMEOUT_MS);
+  const abortFromParent = () => controller.abort(init.signal?.reason);
+  init.signal?.addEventListener("abort", abortFromParent, { once: true });
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } finally {
+    window.clearTimeout(timeout);
+    init.signal?.removeEventListener("abort", abortFromParent);
+  }
+}
+
+function waitForNextCheck(signal: AbortSignal, milliseconds: number): Promise<void> {
+  return new Promise((resolve) => {
+    const timeout = window.setTimeout(resolve, milliseconds);
+    signal.addEventListener("abort", () => {
+      window.clearTimeout(timeout);
+      resolve();
+    }, { once: true });
+  });
+}
+
+export function getCheckoutServiceMessage(status: number): string {
+  if (status === 429) return "Payment confirmation is busy right now. Please wait a moment, then check the status again. Do not start a second payment.";
+  if (status === 503) return "Payment confirmation is temporarily unavailable. Your payment record is safe; wait a moment, then check the status again.";
+  return "We could not refresh the payment status just now. Please use the status link before attempting another payment.";
+}
+
 function trackCheckoutEvent(eventType: "razorpay_checkout_opened" | "payment_completed_client" | "payment_failed", listingId: string | null) {
   const body: { eventType: string; listingId?: string } = { eventType };
   if (listingId) body.listingId = listingId;
@@ -241,6 +273,7 @@ export function RazorpayBidCheckout({
   const [confirmedStatus, setConfirmedStatus] = useState<RazorpayPaymentStatus | null>(null);
   const autoOpenedRef = useRef(false);
   const checkoutSucceededRef = useRef(false);
+  const checkoutExitHandledRef = useRef(false);
   const captureReportedRef = useRef(false);
   const pollControllerRef = useRef<AbortController | null>(null);
   const onCapturedRef = useRef(onCaptured);
@@ -253,18 +286,36 @@ export function RazorpayBidCheckout({
     pollControllerRef.current?.abort();
   }, []);
 
-  const pollStatus = useCallback(async () => {
+  const pollStatus = useCallback(async ({
+    attempts = POLL_ATTEMPTS,
+    fallback = {
+      phase: "delayed",
+      message: "Payment confirmation is taking longer than usual. Check the payment status before trying again.",
+    },
+    startMessage,
+  }: {
+    attempts?: number;
+    fallback?: PollFallback;
+    startMessage?: string;
+  } = {}) => {
     pollControllerRef.current?.abort();
     const controller = new AbortController();
     pollControllerRef.current = controller;
+    setPhase("confirming");
+    if (startMessage) setMessage(startMessage);
 
-    for (let attempt = 0; attempt < POLL_ATTEMPTS && !controller.signal.aborted; attempt += 1) {
+    for (let attempt = 0; attempt < attempts && !controller.signal.aborted; attempt += 1) {
       try {
-        const response = await fetch(`/api/payments/${encodeURIComponent(checkout.paymentId)}/status`, {
+        const response = await fetchWithTimeout(`/api/payments/${encodeURIComponent(checkout.paymentId)}/status`, {
           cache: "no-store",
           signal: controller.signal,
         });
         const payload = await responsePayload(response) as unknown as RazorpayPaymentStatus;
+        if (!response.ok) {
+          setPhase("delayed");
+          setMessage(getCheckoutServiceMessage(response.status));
+          return;
+        }
         if (response.ok && payload.status === "captured") {
           setPhase("captured");
           setConfirmedStatus(payload);
@@ -285,22 +336,20 @@ export function RazorpayBidCheckout({
           setMessage("That payment did not complete. Your sponsored total and position have not changed.");
           return;
         }
-      } catch (error) {
+      } catch {
         if (controller.signal.aborted) return;
-        if (attempt === POLL_ATTEMPTS - 1) {
+        if (attempt === attempts - 1) {
           setPhase("delayed");
-          setMessage(error instanceof Error
-            ? "Payment confirmation is temporarily unavailable. Use the status link before attempting another payment."
-            : "Payment confirmation is taking longer than usual. Use the status link before attempting another payment.");
+          setMessage("Payment confirmation is temporarily unavailable. Your payment record is safe; use the status link before attempting another payment.");
           return;
         }
       }
-      await new Promise((resolve) => window.setTimeout(resolve, POLL_INTERVAL_MS));
+      await waitForNextCheck(controller.signal, POLL_INTERVAL_MS);
     }
 
     if (!controller.signal.aborted) {
-      setPhase("delayed");
-      setMessage("Payment confirmation is taking longer than usual. Check the payment status before trying again.");
+      setPhase(fallback.phase);
+      setMessage(fallback.message);
     }
   }, [checkout.paymentId]);
 
@@ -311,16 +360,13 @@ export function RazorpayBidCheckout({
     setMessage("Payment received. Confirming your move…");
 
     try {
-      const response = await fetch("/api/payments/verify", {
+      const response = await fetchWithTimeout("/api/payments/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ paymentId: checkout.paymentId, ...fields }),
       });
-      const payload = await responsePayload(response);
       if (!response.ok) {
-        setMessage(typeof payload.error === "string"
-          ? `${payload.error} No rank change will occur unless the server independently confirms capture.`
-          : "Payment confirmation is delayed. Nothing will change on the board until it completes.");
+        setMessage(getCheckoutServiceMessage(response.status));
       }
     } catch {
       setMessage("Payment confirmation is delayed. It is safe to wait or use the payment-status link.");
@@ -332,12 +378,13 @@ export function RazorpayBidCheckout({
   const openCheckout = useCallback(async () => {
     if (["opening", "confirming", "captured"].includes(phase)) return;
     checkoutSucceededRef.current = false;
+    checkoutExitHandledRef.current = false;
 
     if (checkout.isSimulated) {
       setPhase("confirming");
       setMessage("Confirming the test payment…");
       try {
-        const response = await fetch("/api/test/capture", {
+        const response = await fetchWithTimeout("/api/test/capture", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ paymentId: checkout.paymentId }),
@@ -354,7 +401,13 @@ export function RazorpayBidCheckout({
 
     if (!scriptReady || !window.Razorpay) {
       setPhase("error");
-      setMessage("Secure checkout is still loading. Please try again in a moment.");
+      setMessage("Secure checkout did not finish loading. Reload it and try again; no payment has started.");
+      return;
+    }
+
+    if (!navigator.onLine) {
+      setPhase("error");
+      setMessage("You appear to be offline. Reconnect before opening secure checkout; no payment has started.");
       return;
     }
 
@@ -362,35 +415,54 @@ export function RazorpayBidCheckout({
     setMessage(checkout.isTest
       ? "Razorpay Test Checkout is open. Use only Razorpay's sandbox prompts; no real UPI payee or money transfer is involved."
       : "Secure checkout is open. Choose any available payment method.");
-    const razorpay = new window.Razorpay({
-      key: checkout.keyId,
-      order_id: checkout.orderId,
-      amount: checkout.amount,
-      currency: checkout.currency,
-      name: brand.name,
-      description: `Sponsored placement for ${checkout.listing.displayName}`,
-      prefill: checkout.prefill,
-      retry: { enabled: true, max_count: 2 },
-      handler: (fields) => { void verifyCheckout(fields); },
-      modal: {
-        ondismiss: () => {
-          if (checkoutSucceededRef.current) return;
-          setPhase("cancelled");
-          setMessage("Checkout was closed. Nothing changed on the board.");
+    try {
+      const razorpay = new window.Razorpay({
+        key: checkout.keyId,
+        order_id: checkout.orderId,
+        amount: checkout.amount,
+        currency: checkout.currency,
+        name: brand.name,
+        description: `Sponsored placement for ${checkout.listing.displayName}`,
+        prefill: checkout.prefill,
+        retry: { enabled: true, max_count: 2 },
+        handler: (fields) => { void verifyCheckout(fields); },
+        modal: {
+          ondismiss: () => {
+            if (checkoutSucceededRef.current || checkoutExitHandledRef.current) return;
+            checkoutExitHandledRef.current = true;
+            void pollStatus({
+              attempts: EXIT_POLL_ATTEMPTS,
+              startMessage: "Checkout closed. Checking whether a payment completed…",
+              fallback: {
+                phase: "cancelled",
+                message: "No completed payment was found. You can safely reopen checkout when you are ready.",
+              },
+            });
+          },
         },
-      },
-      config: {
-        display: getRazorpayDisplayConfig(checkout.isTest),
-      },
-      theme: { color: brand.accent },
-    });
-    razorpay.on("payment.failed", () => {
-      trackCheckoutEvent("payment_failed", checkout.listing.id);
-      setPhase("failed");
-      setMessage("That move didn’t go through. Nothing changed on the board, and you can safely retry.");
-    });
-    razorpay.open();
-    trackCheckoutEvent("razorpay_checkout_opened", checkout.listing.id);
+        config: {
+          display: getRazorpayDisplayConfig(checkout.isTest),
+        },
+        theme: { color: brand.accent },
+      });
+      razorpay.on("payment.failed", () => {
+        checkoutExitHandledRef.current = true;
+        trackCheckoutEvent("payment_failed", checkout.listing.id);
+        void pollStatus({
+          attempts: EXIT_POLL_ATTEMPTS,
+          startMessage: "Razorpay did not confirm that attempt. Checking the final payment state…",
+          fallback: {
+            phase: "failed",
+            message: "That payment did not complete. Nothing changed on the board, and you can safely try again.",
+          },
+        });
+      });
+      razorpay.open();
+      trackCheckoutEvent("razorpay_checkout_opened", checkout.listing.id);
+    } catch {
+      setPhase("error");
+      setMessage("Secure checkout could not open. Please try again. No payment was started.");
+    }
   }, [checkout, phase, pollStatus, scriptReady, verifyCheckout]);
 
   useEffect(() => {
@@ -410,6 +482,8 @@ export function RazorpayBidCheckout({
           ? "Payment confirmed"
           : phase === "delayed"
             ? "Check payment status again"
+            : phase === "error" && !scriptReady
+              ? "Reload secure checkout"
             : buttonLabel || `Pay ${formatMoney(checkout.amount)} securely`;
   const overallRank = confirmedStatus?.confirmedCurrentRank ?? confirmedStatus?.overallRank ?? confirmedStatus?.currentRank;
   const publiclyVisible = confirmedStatus?.publiclyVisible ?? confirmedStatus?.visible;
@@ -460,7 +534,13 @@ export function RazorpayBidCheckout({
         className={buttonClassName}
         type="button"
         disabled={phase === "loading" || busy || phase === "captured"}
-        onClick={() => { void (phase === "delayed" ? pollStatus() : openCheckout()); }}
+        onClick={() => {
+          if (phase === "error" && !scriptReady) {
+            window.location.reload();
+            return;
+          }
+          void (phase === "delayed" ? pollStatus({ startMessage: "Checking the latest payment status…" }) : openCheckout());
+        }}
       >
         {renderedButtonLabel}
       </button>
@@ -491,9 +571,10 @@ export function RazorpayBidCheckout({
         </section>
       ) : null}
 
-      {checkout.statusUrl && ["captured", "delayed", "cancelled", "failed"].includes(phase) ? (
+      {checkout.statusUrl && ["captured", "delayed", "cancelled", "failed", "error"].includes(phase) ? (
         <a className="razorpay-bid-checkout__status-link" href={checkout.statusUrl}>View payment status</a>
       ) : null}
+      <p className="razorpay-bid-checkout__support">For payment queries, reach out to <a href={`mailto:${brand.supportEmail}`}>{brand.supportEmail}</a>.</p>
     </section>
   );
 }
