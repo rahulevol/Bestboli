@@ -162,7 +162,14 @@ export async function POST(request: Request) {
     if (!eventId || !/^[A-Za-z0-9_.:-]{1,160}$/.test(eventId)) {
       return Response.json({ error: "Missing or invalid event identifier." }, { status: 400 });
     }
-    const event = object(JSON.parse(body));
+    let parsedBody: unknown;
+    try {
+      parsedBody = JSON.parse(body);
+    } catch {
+      log("warn", "webhook_payload_invalid_json", { eventId });
+      return Response.json({ error: "Invalid JSON payload." }, { status: 400 });
+    }
+    const event = object(parsedBody);
     const eventType = text(event.event);
     if (!supported(eventType)) return Response.json({ received: true, ignored: true });
 

@@ -105,6 +105,26 @@ describe("Razorpay webhook route security and idempotency", () => {
     expect(mocks.reconcileCapture).not.toHaveBeenCalled();
   });
 
+  it("rejects a signed malformed JSON payload without entering the durable event path", async () => {
+    const malformedRequest = new Request("https://bestboli.test/api/webhooks/razorpay", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-razorpay-event-id": "evt_malformed_json",
+        "x-razorpay-signature": "test-signature",
+      },
+      body: "{not-json",
+    });
+
+    const response = await POST(malformedRequest);
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({ error: "Invalid JSON payload." });
+    expect(mocks.recordEvent).not.toHaveBeenCalled();
+    expect(mocks.getPaymentByOrderId).not.toHaveBeenCalled();
+    expect(mocks.reconcileCapture).not.toHaveBeenCalled();
+  });
+
   it("acknowledges a signed unknown order as needs-attention without provider fulfillment", async () => {
     mocks.recordEvent.mockResolvedValue({
       duplicate: false,
