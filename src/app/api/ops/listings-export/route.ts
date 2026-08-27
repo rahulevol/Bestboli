@@ -1,17 +1,10 @@
-import { timingSafeEqual } from "node:crypto";
 import { apiError } from "@/lib/api";
 import { getListingOperationsRows, listingOperationsCsv } from "@/lib/operations/listing-sheet";
-
-function safeEqual(left: string, right: string): boolean {
-  const a = Buffer.from(left);
-  const b = Buffer.from(right);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
+import { listingOperationsTokenMatches } from "@/lib/operations/sheet-auth";
 
 function authorized(request: Request): boolean {
-  const expected = process.env.GOOGLE_SHEETS_SYNC_TOKEN?.trim();
   const received = new URL(request.url).searchParams.get("token")?.trim();
-  return Boolean(expected && received && safeEqual(expected, received));
+  return listingOperationsTokenMatches(received);
 }
 
 export async function GET(request: Request) {

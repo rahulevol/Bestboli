@@ -8,11 +8,12 @@ import { demoModeEnabled } from "@/lib/data/fixtures";
 import { getCategories, getMarketplace, getMarketplaceStats, getRecentActivity } from "@/lib/data/public-repository";
 import { getListingDestination } from "@/lib/listing-destination";
 import { formatMoney, minOpeningBidMinor } from "@/lib/money";
+import { serializeStructuredData, websiteStructuredData } from "@/lib/seo/site-identity";
 import type { LeaderboardPage, MarketplaceFilters } from "@/types/domain";
 
 export const metadata: Metadata = {
-  title: { absolute: "Best Boli — Where Products Compete for Attention" },
-  description: "Discover products, brands, apps, websites and services through an open sponsored leaderboard where every position is visible.",
+  title: { absolute: "Best Boli — Live Sponsored Product & Website Leaderboard" },
+  description: "Best Boli is the open sponsored leaderboard for discovering products, brands, apps, websites and services. See every paid position and who ranks first.",
   alternates: { canonical: "/" },
 };
 
@@ -49,9 +50,10 @@ export default async function Home({ searchParams }: Props) {
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeStructuredData(websiteStructuredData()) }} />
       <section className="shell home-section home-leaderboard home-leaderboard--first" aria-labelledby="leaderboard-title">
         {demoModeEnabled() ? <div className="demo-banner">Development preview · all example listings are fictional</div> : null}
-        <div className="home-section__heading home-section__heading--leaderboard"><div><span className="eyebrow">Live sponsored leaderboard</span><h1 id="leaderboard-title">See who owns the top spot.</h1><p>The ranking is the first thing you see because every sponsored position should be visible.</p></div><Link className="primary-link home-leaderboard__cta" href="/submit">Claim Your Position <span aria-hidden="true">→</span></Link></div>
+        <div className="home-section__heading home-section__heading--leaderboard"><div><span className="eyebrow">Best Boli · Live sponsored leaderboard</span><h1 id="leaderboard-title">See who owns the top spot.</h1><p>Best Boli ranks products, brands, apps and websites by their visible sponsored position—so the leaderboard is the first thing every visitor sees.</p></div><Link className="primary-link home-leaderboard__cta" href="/submit">Claim Your Position <span aria-hidden="true">→</span></Link></div>
         <nav className="leaderboard-tabs" aria-label="Leaderboard view">{(["overall", "today", "products", "brands", "websites"] as const).map((value) => <Link key={value} className={tab === value ? "active" : ""} href={`/?tab=${value}#leaderboard-title`}>{value[0].toUpperCase() + value.slice(1)}</Link>)}</nav>
         <Leaderboard board={board} activity={activity} />
         {mainMarket.total > board.entries.length ? <div className="home-leaderboard__more"><Link className="secondary-button" href="/discover">Browse All Rankings →</Link></div> : null}

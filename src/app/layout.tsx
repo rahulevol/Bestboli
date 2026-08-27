@@ -13,11 +13,22 @@ const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono"
 
 export const metadata: Metadata = {
   metadataBase: appUrl(),
-  title: { default: `${brand.name} — Where Products Compete for Attention`, template: `%s · ${brand.name}` },
+  title: { default: `${brand.name} — Live Sponsored Product & Website Leaderboard`, template: `%s · ${brand.name}` },
   description: brand.description,
   applicationName: brand.name,
+  keywords: ["Best Boli", "BestBoli", "bestboli.lol", "sponsored leaderboard", "product leaderboard", "website leaderboard", "brand discovery"],
+  creator: brand.name,
+  publisher: brand.name,
+  category: "technology",
   alternates: { canonical: "/" },
-  openGraph: { type: "website", siteName: brand.name, title: `${brand.name} — Where Products Compete for Attention`, description: brand.description, url: "/", locale: "en" },
+  manifest: "/manifest.webmanifest",
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
+  },
+  verification: process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : undefined,
+  openGraph: { type: "website", siteName: brand.name, title: `${brand.name} — Live Sponsored Product & Website Leaderboard`, description: brand.description, url: "/", locale: "en_IN" },
   twitter: { card: "summary_large_image", title: brand.name, description: brand.description },
 };
 
