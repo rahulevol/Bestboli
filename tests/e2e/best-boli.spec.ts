@@ -21,6 +21,7 @@ test("homepage loads with responsive navigation and the open sponsored leaderboa
   await expect(page.getByText("Sponsored ranking", { exact: true }).first()).toBeVisible();
   if (isMobile) await expect(page.getByText("Menu", { exact: true })).toBeVisible();
   else await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
+  await expect(page.locator(".footer-brand__visitors")).toHaveText(/^\d[\d,]* people visited this website since its launch\.$/);
   await expect(page.getByRole("link", { name: "rs9729336@gmail.com" })).toHaveAttribute("href", "mailto:rs9729336@gmail.com");
   expect(browserErrors).toEqual([]);
 });

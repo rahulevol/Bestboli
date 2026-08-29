@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { brand } from "@/config/brand";
+import { FooterVisitorCount } from "@/components/footer-visitor-count";
 
 export function Footer() {
   return (
@@ -8,6 +9,7 @@ export function Footer() {
         <div className="footer-brand">
           <strong>{brand.name}</strong>
           <p>An open board for sponsored discovery.</p>
+          <FooterVisitorCount />
           <p className="footer-brand__support">For queries, reach out to <a href={`mailto:${brand.supportEmail}`}>{brand.supportEmail}</a>.</p>
           <small>Attention moves fast. The board keeps score.</small>
         </div>

@@ -776,6 +776,8 @@ button.secondary-button { cursor:pointer; }
 .footer-inner { min-height:240px; align-items:flex-start; padding-block:48px; }
 .footer-brand { max-width:260px; }
 .footer-brand small { display:block; margin-top:28px; color:var(--muted); font-size:10px; }
+.footer-brand .footer-brand__visitors { margin-top:16px; border-left:3px solid var(--accent); padding-left:10px; color:var(--ink); line-height:1.55; }
+.footer-brand__visitors strong { color:var(--accent-dark); font:800 16px var(--mono); }
 .footer-brand .footer-brand__support { margin-top:14px; line-height:1.55; }
 .footer-inner nav { display:grid; grid-template-columns:repeat(4,1fr); gap:34px; }
 .footer-inner nav>div { display:grid; align-content:start; gap:9px; }
