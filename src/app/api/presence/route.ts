@@ -4,14 +4,14 @@ import { apiError, readJson } from "@/lib/api";
 import { enforceRateLimit } from "@/lib/rate-limit";
 
 const schema = z.object({ sessionId: z.string().uuid() });
-const publicCache = { "Cache-Control": "public, max-age=15, s-maxage=60, stale-while-revalidate=300" };
+const currentCountHeaders = { "Cache-Control": "no-store" };
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
     const { visitors } = await getAudienceStats();
-    return Response.json({ visitors }, { headers: publicCache });
+    return Response.json({ visitors }, { headers: currentCountHeaders });
   } catch (error) {
     return apiError(error, 500);
   }

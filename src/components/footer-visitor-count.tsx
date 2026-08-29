@@ -11,21 +11,26 @@ export function FooterVisitorCount() {
 
   useEffect(() => {
     const controller = new AbortController();
+    let fallbackTimer: number | null = null;
     const updateVisitors = (next: unknown) => {
       const count = validVisitorCount(next);
       if (count !== null) setVisitors((current) => current === null ? count : Math.max(current, count));
     };
     const receiveHeartbeat = (event: Event) => {
+      if (fallbackTimer !== null) window.clearTimeout(fallbackTimer);
       updateVisitors((event as CustomEvent<{ visitors?: unknown }>).detail?.visitors);
     };
 
     window.addEventListener("bestboli:audience", receiveHeartbeat);
-    void fetch("/api/presence", { signal: controller.signal })
-      .then(async (response) => response.ok ? response.json() as Promise<{ visitors?: unknown }> : null)
-      .then((payload) => updateVisitors(payload?.visitors))
-      .catch(() => undefined);
+    fallbackTimer = window.setTimeout(() => {
+      void fetch("/api/presence", { signal: controller.signal })
+        .then(async (response) => response.ok ? response.json() as Promise<{ visitors?: unknown }> : null)
+        .then((payload) => updateVisitors(payload?.visitors))
+        .catch(() => undefined);
+    }, 1_500);
 
     return () => {
+      if (fallbackTimer !== null) window.clearTimeout(fallbackTimer);
       controller.abort();
       window.removeEventListener("bestboli:audience", receiveHeartbeat);
     };
