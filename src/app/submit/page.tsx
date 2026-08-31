@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BoostListingForm } from "@/components/boost-listing-form";
+import { SectionLabel, SplitHeadline } from "@/components/editorial-ui";
 import { SponsoredDisclosure } from "@/components/sponsored-disclosure";
 import { SubmitListingWizard } from "@/components/submit-listing-wizard";
 import { getCategories, getLeaderboard, getListingBySlug, getListingStats, getSubcategories } from "@/lib/data/public-repository";
@@ -40,15 +41,15 @@ export default async function SubmitPage({ searchParams }: Props) {
     const requestedTarget = Number(query.target || minimumTargetInr);
     const initialTargetInr = Number.isSafeInteger(requestedTarget) ? Math.max(minimumTargetInr, requestedTarget) : minimumTargetInr;
     const boostTarget = (rank: number) => Math.max(minimumTargetInr, wholeInrTarget(targetToEnterRank(board.entries, rank)));
-    return <div className="shell interior-page submit-page boost-page"><header className="submit-page__header"><span className="eyebrow">Raise your position</span><h1>Move {existingListing.displayName} higher.</h1><p>Choose a new sponsored total. You pay only the difference from its current total.</p></header><SponsoredDisclosure message="Targets are estimates. The board can move before payment completes, so no position is reserved." /><BoostListingForm listingSlug={existingListing.slug} listingName={existingListing.displayName} currentRank={stats.overallRank} currentTotalInr={currentTotalInr} minimumTargetInr={minimumTargetInr} initialTargetInr={initialTargetInr} targets={[{ label: "Minimum move", amountInr: minimumTargetInr }, { label: "Reach top 50", amountInr: boostTarget(50) }, { label: "Reach top 10", amountInr: boostTarget(10) }, { label: "Take the lead", amountInr: boostTarget(1) }]} /></div>;
+    return <div className="shell interior-page submit-page submit-page--editorial boost-page"><header className="submit-page__header"><SectionLabel>Raise your position</SectionLabel><h1>Move {existingListing.displayName} higher.</h1><p>Choose a new sponsored total. You pay only the difference from its current total.</p></header><SponsoredDisclosure message="Targets are estimates. The board can move before payment completes, so no position is reserved." /><BoostListingForm listingSlug={existingListing.slug} listingName={existingListing.displayName} currentRank={stats.overallRank} currentTotalInr={currentTotalInr} minimumTargetInr={minimumTargetInr} initialTargetInr={initialTargetInr} targets={[{ label: "Minimum move", amountInr: minimumTargetInr }, { label: "Reach top 50", amountInr: boostTarget(50) }, { label: "Reach top 10", amountInr: boostTarget(10) }, { label: "Take the lead", amountInr: boostTarget(1) }]} /></div>;
   }
 
   return (
-    <div className="shell interior-page submit-page">
+    <div className="shell interior-page submit-page submit-page--editorial">
       <header className="submit-page__header">
-        <span className="eyebrow">Enter the board</span>
-        <h1>Put something worth discovering on the board.</h1>
-        <p>List your product, brand, website, app or service and choose where you want to compete.</p>
+        <SectionLabel>Enter the board</SectionLabel>
+        <SplitHeadline as="h1" lines={["Think it", "deserves", "attention?"]} />
+        <p><strong>Put it on the board.</strong> List your product, brand, website, app or service and choose where you want to compete.</p>
       </header>
 
       <SponsoredDisclosure />

@@ -51,12 +51,16 @@ export function MarketplaceFilters({
         <label>
           <span>Search</span>
           <input
+            id="board-search"
             type="search"
             name="query"
             defaultValue={filters.query || ""}
             placeholder="Search the board..."
             autoComplete="off"
+            aria-label="Search the board"
+            aria-keyshortcuts="/"
           />
+          <kbd aria-hidden="true">/</kbd>
         </label>
       </div>
 

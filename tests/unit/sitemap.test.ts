@@ -48,7 +48,8 @@ describe("sitemap", () => {
 
     expect(repository.getMarketplace).toHaveBeenNthCalledWith(1, { page: 1 });
     expect(repository.getMarketplace).toHaveBeenNthCalledWith(2, { page: 2 });
-    expect(result).toHaveLength(36);
+    expect(result).toHaveLength(37);
+    expect(result).toContainEqual(expect.objectContaining({ url: "https://bestboli.example/leaderboard" }));
     expect(result).toContainEqual(expect.objectContaining({ url: "https://bestboli.example/product/app-25" }));
     expect(result).toContainEqual(expect.objectContaining({ url: "https://bestboli.example/brand/brand-26" }));
   });

@@ -35,7 +35,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = appUrl();
   const [categories, subcategories] = await Promise.all([getCategories(), getSubcategories()]);
   const staticPages = [
-    ["", "hourly", 1], ["/discover", "hourly", .9], ["/categories", "daily", .8], ["/submit", "monthly", .7],
+    ["", "hourly", 1], ["/leaderboard", "hourly", .95], ["/discover", "hourly", .9], ["/categories", "daily", .8], ["/submit", "monthly", .7],
     ["/about", "monthly", .5], ["/rules", "monthly", .6], ["/support", "monthly", .5], ["/terms", "monthly", .4], ["/privacy", "monthly", .4], ["/refunds", "monthly", .4],
   ] as const;
   const categoryPages: MetadataRoute.Sitemap = categories.flatMap((category) => [

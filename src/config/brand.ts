@@ -4,9 +4,9 @@ export const brand = {
   domain: process.env.NEXT_PUBLIC_APP_DOMAIN || "bestboli.lol",
   description:
     "Discover products, brands, apps, websites and services through an open sponsored leaderboard where every position is visible.",
-  accent: "#304ffe",
-  accentDark: "#1836d8",
-  background: "#f5f1e8",
+  accent: "#3d5afe",
+  accentDark: "#2038c9",
+  background: "#f3f1ea",
   currency: process.env.BID_CURRENCY || "INR",
   locale: process.env.BID_LOCALE || "en-IN",
   socialHandle: process.env.NEXT_PUBLIC_SOCIAL_HANDLE || "@bestboli",

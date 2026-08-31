@@ -1,12 +1,9 @@
 export default function Loading() {
   return (
-    <div className="shell loading-board" aria-label="Loading the board" aria-busy="true">
-      <div className="loading-board__eyebrow" />
-      <div className="loading-board__title" />
-      <div className="loading-board__copy" />
-      <div className="loading-board__grid">
-        {Array.from({ length: 6 }, (_, index) => <div key={index} className="loading-board__card"><span /><strong /><small /></div>)}
-      </div>
+    <div className="shell loading-board loading-board--editorial" aria-label="The board is loading" aria-busy="true">
+      <strong>BEST BOLI</strong>
+      <p>The board is loading...</p>
+      <div className="loading-board__rank-shuffle" aria-hidden="true"><span>05</span><span>03</span><span>02</span><span>01</span></div>
     </div>
   );
 }

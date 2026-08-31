@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Geist_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Footer } from "@/components/footer";
@@ -8,7 +8,7 @@ import { PresenceHeartbeat } from "@/components/presence-heartbeat";
 import { appUrl, brand } from "@/config/brand";
 import "./globals.css";
 
-const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
+const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-display", display: "swap" });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
 
 export const metadata: Metadata = {
@@ -36,5 +36,5 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const vercelObservability = process.env.VERCEL_ENV === "production";
-  return <html lang="en" className={`${geist.variable} ${geistMono.variable}`} data-scroll-behavior="smooth"><body><a className="skip-link" href="#main">Skip to content</a><Header /><main id="main">{children}</main><Footer /><PresenceHeartbeat />{vercelObservability && <><Analytics /><SpeedInsights /></>}</body></html>;
+  return <html lang="en" className={`${display.variable} ${geistMono.variable}`} data-scroll-behavior="smooth"><body><a className="skip-link" href="#main">Skip to content</a><Header /><main id="main">{children}</main><Footer /><PresenceHeartbeat />{vercelObservability && <><Analytics /><SpeedInsights /></>}</body></html>;
 }

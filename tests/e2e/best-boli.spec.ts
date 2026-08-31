@@ -5,21 +5,27 @@ test("homepage loads with responsive navigation and the open sponsored leaderboa
   page.on("pageerror", (error) => browserErrors.push(error.message));
   page.on("console", (message) => { if (message.type() === "error") browserErrors.push(message.text()); });
   await page.goto("/");
-  const leaderboardHeading = page.getByRole("heading", { name: "See who owns the top spot." });
-  const firstLeaderboardRow = page.getByTestId("leaderboard-row").first();
-  await expect(leaderboardHeading).toBeVisible();
-  await expect(firstLeaderboardRow).toBeVisible();
-  const [leaderboardBox, rowBox, viewport] = await Promise.all([
-    leaderboardHeading.boundingBox(),
-    firstLeaderboardRow.boundingBox(),
+  const rankingPreview = page.getByRole("complementary", { name: "Live ranking preview" });
+  await expect(rankingPreview).toBeVisible();
+  const [previewBox, viewport] = await Promise.all([
+    rankingPreview.boundingBox(),
     page.evaluate(() => ({ height: window.innerHeight })),
   ]);
-  expect(leaderboardBox?.y).toBeLessThan(rowBox?.y || Number.POSITIVE_INFINITY);
-  expect(rowBox?.y).toBeLessThan(viewport.height);
+  expect(previewBox?.y).toBeLessThan(viewport.height);
   await expect(page.getByRole("heading", { name: /Bid for attention/i })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "What's moving right now." })).toBeVisible();
-  await expect(page.getByText("Sponsored ranking", { exact: true }).first()).toBeVisible();
-  if (isMobile) await expect(page.getByText("Menu", { exact: true })).toBeVisible();
+  await expect(page.locator("#home-board-heading")).toContainText(/Who owns.*internet/i);
+  await expect(page.getByRole("heading", { name: /What's actually getting clicked/i })).toBeAttached();
+  if (isMobile) {
+    const menuButton = page.getByRole("button", { name: "Open navigation" });
+    await expect(menuButton).toBeVisible();
+    await menuButton.click();
+    const menu = page.getByRole("dialog", { name: "Site navigation" });
+    await expect(menu).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Mobile navigation" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(menuButton).toBeFocused();
+    await expect(menu).toBeHidden();
+  }
   else await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
   await expect(page.locator(".footer-brand__visitors")).toHaveText(/^\d[\d,]* people visited this website since its launch\.$/);
   await expect(page.getByRole("link", { name: "rs9729336@gmail.com" })).toHaveAttribute("href", "mailto:rs9729336@gmail.com");
@@ -77,7 +83,7 @@ test("checkout rate limits show calm retry guidance instead of a raw server erro
 
 test("discover search and taxonomy navigation preserve sponsored discovery", async ({ page }) => {
   await page.goto("/discover?query=Aamra&categorySlug=skincare-beauty&subcategorySlug=sunscreen");
-  await expect(page.getByRole("heading", { name: "Explore the board." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Find something worth your attention/i })).toBeVisible();
   await expect(page.getByText("Aamra Leaf Mineral Sunscreen", { exact: true })).toBeVisible();
   const destination = page.getByRole("link", { name: "Aamra Leaf Mineral Sunscreen", exact: true }).first();
   await expect(destination).toHaveAttribute("href", "https://aamra-leaf-mineral-sunscreen.example/");
@@ -92,6 +98,26 @@ test("discover search and taxonomy navigation preserve sponsored discovery", asy
   await page.goto("/category/skincare-beauty/sunscreen");
   await expect(page.getByRole("heading", { name: "Sunscreen", exact: true })).toBeVisible();
   await expect(page.getByText("Aamra Leaf Mineral Sunscreen", { exact: true })).toBeVisible();
+});
+
+test("discover keyboard search shortcut focuses and clears the board search", async ({ page }) => {
+  await page.goto("/discover?query=Northstar");
+  const search = page.getByLabel("Search the board");
+  await expect(search).toBeVisible();
+  await expect.poll(async () => {
+    await page.keyboard.press("/");
+    return search.evaluate((input) => input === document.activeElement);
+  }).toBe(true);
+  await expect(search).toHaveValue("Northstar");
+  await page.keyboard.press("Escape");
+  await expect(search).toHaveValue("");
+});
+
+test("the dedicated leaderboard destination keeps paid order and filters visible", async ({ page }) => {
+  await page.goto("/leaderboard");
+  await expect(page.getByRole("heading", { name: "The board." })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Leaderboard filters" })).toBeVisible();
+  await expect(page.getByTestId("leaderboard-row").first()).toBeVisible();
 });
 
 test("legacy website and richer product detail pages remain crawlable", async ({ page, isMobile }) => {

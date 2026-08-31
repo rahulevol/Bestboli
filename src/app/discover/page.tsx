@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { EditorialLink, SectionLabel, SplitHeadline } from "@/components/editorial-ui";
 import { MarketplaceFilters } from "@/components/marketplace-filters";
 import { MarketplacePagination, type MarketplaceSearchParams } from "@/components/marketplace-pagination";
 import { VisualProductCard } from "@/components/product-card";
 import { SponsoredDisclosure } from "@/components/sponsored-disclosure";
+import { SearchShortcuts } from "@/components/search-shortcuts";
 import { getCategories, getMarketplace, getSubcategories } from "@/lib/data/public-repository";
 import { parseMarketplaceFilters } from "@/lib/marketplace/filters";
 
@@ -25,14 +27,15 @@ export default async function DiscoverPage({ searchParams }: Props) {
   ]);
 
   return (
-    <div className="shell interior-page discover-page">
-      <header className="marketplace-page-heading">
+    <div className="shell interior-page discover-page discover-page--editorial">
+      <SearchShortcuts inputId="board-search" />
+      <header className="marketplace-page-heading marketplace-page-heading--editorial">
         <div>
-          <span className="eyebrow">Products compete. You discover.</span>
-          <h1>Explore the board.</h1>
-          <p>Products, brands, apps and ideas are competing for attention. Find something worth clicking.</p>
+          <SectionLabel>Search the whole board</SectionLabel>
+          <SplitHeadline as="h1" lines={["Find something", "worth your", "attention."]} />
+          <p>Products, brands, apps and ideas are competing for attention. Press <kbd>/</kbd> to search and <kbd>ESC</kbd> to clear.</p>
         </div>
-        <Link className="primary-link" href="/submit">Enter the Board →</Link>
+        <EditorialLink href="/submit">Enter the board</EditorialLink>
       </header>
 
       <SponsoredDisclosure />
@@ -41,8 +44,8 @@ export default async function DiscoverPage({ searchParams }: Props) {
       <section className="marketplace-results" aria-labelledby="marketplace-results-title">
         <div className="marketplace-results__heading">
           <div>
-            <span className="eyebrow">{marketplace.total.toLocaleString()} ranked listings</span>
-            <h2 id="marketplace-results-title">See what&apos;s rising</h2>
+            <SectionLabel>{marketplace.total.toLocaleString()} ranked listings</SectionLabel>
+            <h2 id="marketplace-results-title">What owns this search?</h2>
           </div>
           <p>{filters.sort === "trending" ? "Trending reflects recent activity and stays separate from sponsored rank." : "Completed promotional bids determine position."}</p>
         </div>
