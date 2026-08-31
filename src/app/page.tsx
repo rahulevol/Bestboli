@@ -81,7 +81,7 @@ export default async function Home({ searchParams }: Props) {
       <section className="editorial-hero" aria-labelledby="home-hero-title">
         <div className="shell editorial-hero__canvas">
           {demoModeEnabled() ? <div className="demo-banner">Development preview · example listings are fictional</div> : null}
-          <div className="editorial-hero__meta"><SectionLabel>The open board for attention</SectionLabel><span>India / Internet / Live</span></div>
+          <div className="editorial-hero__meta"><SectionLabel>The open board for attention</SectionLabel><span>Open rankings / Updated live</span></div>
           <div className="editorial-hero__headline">
             <h1 id="home-hero-title"><span>Bid for</span><strong>attention.</strong></h1>
             <p><span>Discover</span><span>what</span><strong>rises.</strong></p>

@@ -38,7 +38,7 @@ export function Footer() {
         <div className="footer-base">
           <span>{brand.name} © {new Date().getFullYear()}</span>
           <LiveIndicator inverse />
-          <span>India / Internet</span>
+          <span>Open sponsored rankings</span>
         </div>
       </div>
     </footer>
